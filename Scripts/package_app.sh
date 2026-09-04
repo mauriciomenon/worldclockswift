@@ -169,6 +169,9 @@ install_binary "$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 APP_RESOURCES_DIR="$ROOT/Sources/$APP_NAME/Resources"
 if [[ -d "$APP_RESOURCES_DIR" ]]; then
   cp -R "$APP_RESOURCES_DIR/." "$APP/Contents/Resources/"
+  # Raw catalogs are compiled into the SwiftPM bundle; shipping the source
+  # file next to it is just clutter.
+  find "$APP/Contents/Resources" -maxdepth 1 -name "*.xcstrings" -delete
 fi
 
 # SwiftPM resource bundles are emitted next to the built binary.
