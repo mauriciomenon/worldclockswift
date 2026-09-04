@@ -1,0 +1,25 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "menuClock",
+    platforms: [
+        .macOS(.v14),
+    ],
+    targets: [
+        .target(
+            name: "menuClockCore",
+            path: "Sources/menuClockCore"
+        ),
+        .executableTarget(
+            name: "menuClock",
+            dependencies: ["menuClockCore"],
+            path: "Sources/menuClock"
+        ),
+        .testTarget(
+            name: "menuClockTests",
+            dependencies: ["menuClockCore"],
+            path: "Tests/menuClockTests"
+        ),
+    ]
+)
