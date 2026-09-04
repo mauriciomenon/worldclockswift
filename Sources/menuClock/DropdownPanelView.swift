@@ -5,6 +5,9 @@ import menuClockCore
 /// sorted by live GMT offset (descending), and a small footer.
 struct DropdownPanelView: View {
     let store: ClockStore
+    var onOpenSettings: () -> Void = {}
+
+    @State private var headerCopyFeedback = CopyFeedback()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,42 +30,67 @@ struct DropdownPanelView: View {
     }
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text(store.primaryCity?.label ?? "-")
-                        .font(.system(size: 13, weight: .semibold))
-                    if store.primaryCity?.source.isLocal == true {
-                        LocalBadge()
+        Button {
+            headerCopyFeedback.perform(
+                .iso, date: store.now, timeZone: store.primaryTimeZone
+            )
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(store.primaryCity?.label ?? "-")
+                            .font(.system(size: 13, weight: .semibold))
+                        if store.primaryCity?.source.isLocal == true {
+                            LocalBadge()
+                        }
                     }
+                    Text(ClockFormatter.gmtOffsetString(store.primaryTimeZone, at: store.now))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
                 }
-                Text(ClockFormatter.gmtOffsetString(store.primaryTimeZone, at: store.now))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(ClockFormatter.timeString(
+                    store.now,
+                    timeZone: store.primaryTimeZone,
+                    hourCycle: store.settings.hourCycle,
+                    showSeconds: store.settings.flags.showSeconds
+                ))
+                .font(.system(size: 26, weight: .bold).monospacedDigit())
             }
-            Spacer()
-            Text(ClockFormatter.timeString(
-                store.now,
-                timeZone: store.primaryTimeZone,
-                hourCycle: store.settings.hourCycle,
-                showSeconds: store.settings.flags.showSeconds
-            ))
-            .font(.system(size: 26, weight: .bold).monospacedDigit())
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .contentShape(.rect)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .buttonStyle(.plain)
+        .copyActions(
+            date: store.now,
+            timeZone: store.primaryTimeZone,
+            feedback: headerCopyFeedback
+        )
     }
 
     private var footer: some View {
-        HStack {
+        HStack(spacing: 12) {
             Button {
                 NSApp.terminate(nil)
             } label: {
-                L10n.text("Quit")
-                    .font(.system(size: 11))
+                Image(systemName: "power")
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .help(L10n.string("Quit"))
+
+            Button {
+                onOpenSettings()
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(L10n.string("Settings"))
+
             Spacer()
         }
         .padding(.horizontal, 12)

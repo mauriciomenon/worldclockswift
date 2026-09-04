@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Where a clock row takes its time zone from. The identifier is stored
 /// (not TimeZone itself) so the persisted blob stays portable and the
@@ -11,8 +12,31 @@ public enum ZoneSource: Codable, Hashable, Sendable {
 
     public var timeZone: TimeZone {
         switch self {
-        case .local: return .current
-        case .zone(let identifier): return TimeZone(identifier: identifier) ?? .current
+        case .local:
+            return .current
+        case .zone(let identifier):
+            if let zone = TimeZone(identifier: identifier) {
+                return zone
+            }
+            // A world clock showing local time under the wrong label is the
+            // worst possible silent failure: log it, but only once per
+            // identifier (this computed property runs every render).
+            ZoneSource.logUnknownIdentifier(identifier)
+            return .current
+        }
+    }
+
+    private static let missLogLock = NSLock()
+    nonisolated(unsafe) private static var loggedMisses: Set<String> = []
+
+    private static func logUnknownIdentifier(_ identifier: String) {
+        missLogLock.lock()
+        let isFirst = loggedMisses.insert(identifier).inserted
+        missLogLock.unlock()
+        if isFirst {
+            Logger(subsystem: LogInfo.subsystem, category: "timezone").fault(
+                "Unknown time zone identifier '\(identifier, privacy: .public)'; showing local time instead"
+            )
         }
     }
 
@@ -67,6 +91,17 @@ public struct CityClock: Codable, Hashable, Identifiable, Sendable {
     }
 
     public var timeZone: TimeZone { source.timeZone }
+}
+
+// Lenient decode so adding fields later never invalidates existing blobs.
+extension CityClock {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
+        source = try container.decodeIfPresent(ZoneSource.self, forKey: .source) ?? .local
+        emoji = try container.decodeIfPresent(String.self, forKey: .emoji) ?? nil
+    }
 }
 
 public enum Density: String, Codable, Hashable, Sendable {

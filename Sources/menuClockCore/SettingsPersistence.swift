@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Everything persisted, as one Codable blob (UserDefaults, ~1 KB).
 /// Decode is lenient: missing fields fall back to defaults so adding a
@@ -22,30 +23,53 @@ public struct PersistedState: Codable, Hashable, Sendable {
         self.settings = settings
     }
 
+    /// Each section decodes independently: a corrupt section falls back to
+    /// its defaults while the remaining sections are still salvaged.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
             ?? DisplaySettings.currentSchemaVersion
-        cities = try container.decodeIfPresent([CityClock].self, forKey: .cities)
-            ?? DefaultCities.make()
-        primaryCityID = try container.decodeIfPresent(UUID.self, forKey: .primaryCityID)
-        settings = try container.decodeIfPresent(DisplaySettings.self, forKey: .settings)
-            ?? .standard
+
+        // try? flattens the optional: nil covers both a thrown error and an
+        // absent key, so each missing/corrupt section falls back alone.
+        if let cities = try? container.decodeIfPresent([CityClock].self, forKey: .cities) {
+            self.cities = cities
+        } else {
+            self.cities = DefaultCities.make()
+        }
+
+        primaryCityID = try? container.decodeIfPresent(UUID.self, forKey: .primaryCityID)
+
+        if let settings = try? container.decodeIfPresent(DisplaySettings.self, forKey: .settings) {
+            self.settings = settings
+        } else {
+            self.settings = .standard
+        }
     }
 }
 
 public enum SettingsPersistence {
+    private static let logger = Logger(
+        subsystem: LogInfo.subsystem, category: "persistence"
+    )
+
     /// Bump the "v1" suffix when PersistedState changes incompatibly.
     public static let defaultsKey = "menuClock.settings.v1"
     public static let corruptKey = defaultsKey + ".corrupt"
 
     public static func save(_ state: PersistedState, to defaults: UserDefaults) {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: defaultsKey)
+        do {
+            let data = try JSONEncoder().encode(state)
+            defaults.set(data, forKey: defaultsKey)
+        } catch {
+            // Unreachable with the current plain structs; logged loudly in
+            // case a future field reintroduces it.
+            logger.error("Failed to encode settings: \(String(describing: error), privacy: .public)")
+        }
     }
 
-    /// Never throws: unreadable data is preserved under `corruptKey` for
-    /// recovery and defaults are returned.
+    /// Never throws: unreadable data is backed up under `corruptKey`
+    /// (recoverable by hand) and defaults are returned.
     public static func load(from defaults: UserDefaults) -> PersistedState {
         guard let data = defaults.data(forKey: defaultsKey) else {
             return PersistedState()
@@ -53,6 +77,9 @@ public enum SettingsPersistence {
         do {
             return try JSONDecoder().decode(PersistedState.self, from: data)
         } catch {
+            logger.error(
+                "Settings blob unreadable, backed up and reset: \(String(describing: error), privacy: .public)"
+            )
             defaults.set(data, forKey: corruptKey)
             return PersistedState()
         }

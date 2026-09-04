@@ -9,23 +9,34 @@ struct CityClockRow: View {
     let city: CityClock
 
     @State private var hovered = false
+    @State private var copyFeedback = CopyFeedback()
 
     var body: some View {
+        Button {
+            copyFeedback.perform(.iso, date: store.now, timeZone: city.timeZone)
+        } label: {
+            rowLayout
+        }
+        .buttonStyle(.plain)
+        .copyActions(date: store.now, timeZone: city.timeZone, feedback: copyFeedback)
+        .onHover { hovered = $0 }
+    }
+
+    private var rowLayout: some View {
         // Fixed-width center column so every analog face lines up in one
         // vertical rail regardless of how wide the text columns are.
         HStack(spacing: 0) {
             leftColumn
                 .frame(maxWidth: .infinity, alignment: .leading)
             AnalogClockView(date: store.now, timeZone: city.timeZone)
-                .frame(width: 56)
+                .frame(width: 52)
             rightColumn
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.vertical, 3)
         .background(hovered ? Color.primary.opacity(0.06) : Color.clear)
         .contentShape(.rect)
-        .onHover { hovered = $0 }
     }
 
     private var leftColumn: some View {
@@ -93,7 +104,7 @@ struct CityClockRow: View {
         case 0: return "Today"
         case 1: return "Tomorrow"
         case -1: return "Yesterday"
-        default: return ""
+        default: return offset > 0 ? "+\(offset)d" : "\(offset)d"
         }
     }
 }

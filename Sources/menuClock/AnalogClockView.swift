@@ -7,7 +7,7 @@ import menuClockCore
 struct AnalogClockView: View {
     let date: Date
     let timeZone: TimeZone
-    var size: CGFloat = 34
+    var size: CGFloat = 40
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -29,9 +29,21 @@ struct AnalogClockView: View {
             for tick in 0..<12 {
                 let angle = Double(tick) * 30
                 var path = Path()
-                path.move(to: point(center, degrees: angle, distance: radius * 0.78))
-                path.addLine(to: point(center, degrees: angle, distance: radius * 0.92))
-                context.stroke(path, with: .color(ink.opacity(0.8)), lineWidth: 1)
+                path.move(to: point(center, degrees: angle, distance: radius * 0.8))
+                path.addLine(to: point(center, degrees: angle, distance: radius * 0.9))
+                context.stroke(path, with: .color(ink.opacity(0.5)), lineWidth: 1)
+            }
+
+            // Quarter-hour numerals (12/3/6/9) so the face is readable;
+            // they live inside the existing radius on purpose.
+            let numerals: [(Double, String)] = [(0, "12"), (90, "3"), (180, "6"), (270, "9")]
+            for (angle, label) in numerals {
+                context.draw(
+                    Text(label)
+                        .font(.system(size: 7.5, weight: .semibold))
+                        .foregroundStyle(ink.opacity(0.85)),
+                    at: point(center, degrees: angle, distance: radius * 0.6)
+                )
             }
 
             var calendar = Calendar(identifier: .gregorian)

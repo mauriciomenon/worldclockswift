@@ -92,11 +92,35 @@ struct ClockStoreTests {
         #expect(reloaded.cities.contains { $0.label == "Lisboa" })
     }
 
-    @Test func statusLabelTicksWithNow() {
+    @Test func statusLabelFollowsInjectedNow() {
         let store = ClockStore(defaults: UserDefaults(suiteName: "test.menuClock.\(UUID().uuidString)")!)
-        let before = store.statusLabel
+        // 2026-09-04 14:32:05 UTC == 11:32 in Sao Paulo (default primary,
+        // standard settings: h24, no seconds, no date).
         store.tickForTesting(with: Date(timeIntervalSince1970: 1_788_532_325))
-        #expect(store.statusLabel != before || before.isEmpty == false)
-        #expect(store.statusLabel.isEmpty == false)
+        #expect(store.statusLabel == "11:32")
+    }
+
+    @Test func lastCityCannotBeRemoved() {
+        let store = ClockStore(defaults: UserDefaults(suiteName: "test.menuClock.\(UUID().uuidString)")!)
+        while store.cities.count > 1 {
+            store.removeCity(id: store.cities[0].id)
+        }
+        let last = store.cities[0]
+
+        store.removeCity(id: last.id)
+
+        #expect(store.cities.count == 1)
+        #expect(store.cities[0].id == last.id)
+    }
+
+    @Test func corruptSectionIsSalvagedIndependently() throws {
+        // Valid cities with an invalid settings section: cities survive.
+        let json = """
+        {"cities":[{"id":"11111111-1111-1111-1111-111111111111","label":"X","source":{"zone":"Europe/Berlin"}}],"settings":"garbage"}
+        """
+        let state = try JSONDecoder().decode(PersistedState.self, from: Data(json.utf8))
+        #expect(state.cities.count == 1)
+        #expect(state.cities[0].label == "X")
+        #expect(state.settings == .standard)
     }
 }

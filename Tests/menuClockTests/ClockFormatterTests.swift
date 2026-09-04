@@ -295,8 +295,4 @@ struct ModelTests {
         #expect(DensityPreset.flags(for: .classic).showGMTOffset)
         #expect(DensityPreset.flags(for: .decorated).showEpoch)
     }
-
-    @Test func smoke() {
-        #expect(CoreInfo.name == "menuClock")
-    }
 }

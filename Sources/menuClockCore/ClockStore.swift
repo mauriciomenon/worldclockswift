@@ -8,8 +8,8 @@ import Observation
 @Observable
 public final class ClockStore: NSObject {
     public private(set) var cities: [CityClock]
-    public var settings: DisplaySettings
-    public var primaryCityID: UUID?
+    public private(set) var settings: DisplaySettings
+    public private(set) var primaryCityID: UUID?
     public private(set) var now: Date
 
     private var timer: Timer?
@@ -100,6 +100,8 @@ public final class ClockStore: NSObject {
     }
 
     public func removeCity(id: UUID) {
+        // Never leave the list empty: there is no UI to recover from that.
+        guard cities.count > 1, cities.contains(where: { $0.id == id }) else { return }
         cities.removeAll { $0.id == id }
         if primaryCityID == id {
             primaryCityID = defaultPrimaryID()

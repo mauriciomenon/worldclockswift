@@ -1,19 +1,24 @@
 import AppKit
 import SwiftUI
+import os
 import menuClockCore
 
-/// AppKit shell: owns the status item, the dropdown popover and (from C6)
-/// the settings window.
+/// AppKit shell: owns the status item, the dropdown popover and the
+/// settings window.
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate {
     let store: ClockStore
     private var statusItem: NSStatusItem?
+    private var settingsWindowController: SettingsWindowController?
+
     private lazy var popover: NSPopover = {
         let popover = NSPopover()
         popover.behavior = .transient
         popover.animates = true
         popover.contentViewController = NSHostingController(
-            rootView: DropdownPanelView(store: store)
+            rootView: DropdownPanelView(store: store, onOpenSettings: { [weak self] in
+                self?.openSettings()
+            })
         )
         return popover
     }()
@@ -24,22 +29,38 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         store.startClock()
+        settingsWindowController = SettingsWindowController(store: store)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem = item
+
         guard let button = item.button else {
+            Logger(subsystem: "br.menon.menuClock", category: "launch").fault(
+                "NSStatusItem.button is nil; cannot start, terminating"
+            )
             NSApp.terminate(nil)
             return
         }
 
-        let thickness = NSStatusBar.system.thickness
-        let hosting = NSHostingView(rootView: StatusLabelView(store: store))
-        let size = hosting.fittingSize
-        let width = max(ceil(size.width), 24)
-        hosting.frame = NSRect(x: 0, y: (thickness - size.height) / 2, width: width, height: size.height)
-        hosting.autoresizingMask = [.width, .height]
+        // The hosting view fills the button; the label reports its real
+        // content width and the status item length follows it, so nothing
+        // clips regardless of font size or label components. Seed from the
+        // unconstrained fitting size to avoid a clipped first frame.
+        let hosting = NSHostingView(rootView: StatusLabelView(
+            store: store,
+            onWidthChange: { [weak self] width in
+                self?.updateStatusItemWidth(width)
+            }
+        ))
+        item.length = max(ceil(hosting.fittingSize.width) + 2, 24)
+        hosting.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(hosting)
-        item.length = width
-        statusItem = item
+        NSLayoutConstraint.activate([
+            hosting.leadingAnchor.constraint(equalTo: button.leadingAnchor),
+            hosting.trailingAnchor.constraint(equalTo: button.trailingAnchor),
+            hosting.topAnchor.constraint(equalTo: button.topAnchor),
+            hosting.bottomAnchor.constraint(equalTo: button.bottomAnchor),
+        ])
 
         button.action = #selector(statusItemClicked)
         button.target = self
@@ -53,6 +74,14 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func updateStatusItemWidth(_ contentWidth: CGFloat) {
+        guard let item = statusItem else { return }
+        let width = max(ceil(contentWidth) + 2, 24)
+        if item.length != width {
+            item.length = width
+        }
+    }
+
     @objc private func statusItemClicked() {
         guard let button = statusItem?.button else { return }
         if popover.isShown {
@@ -61,6 +90,10 @@ final class AppController: NSObject, NSApplicationDelegate {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    @objc private func openSettings() {
+        settingsWindowController?.show()
     }
 
     func applicationWillTerminate(_ notification: Notification) {

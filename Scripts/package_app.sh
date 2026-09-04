@@ -182,6 +182,13 @@ if [[ ${#SWIFTPM_BUNDLES[@]} -gt 0 ]]; then
   done
 fi
 
+# Localization is invisible when missing (keys are the English text), so a
+# swallowed bundle copy would go unnoticed; fail loudly instead.
+if [[ -d "$APP_RESOURCES_DIR" && ! -d "$APP/Contents/Resources/${APP_NAME}_${APP_NAME}.bundle" ]]; then
+  echo "ERROR: SwiftPM resource bundle ${APP_NAME}_${APP_NAME}.bundle missing from packaged app" >&2
+  exit 1
+fi
+
 # Embed frameworks if any exist in the build folder.
 FRAMEWORK_DIRS=(".build/$CONF" "$(bin_dir_for_arch "${ARCH_LIST[0]}")")
 for dir in "${FRAMEWORK_DIRS[@]}"; do
