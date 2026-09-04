@@ -214,6 +214,13 @@ struct StatusLabelTests {
         #expect(ClockFormatter.statusLabel(settings, date: fixture, timeZone: zone) == "1788532325 2026-09-04 11:32:05")
     }
 
+    @Test func decoratedWithUSAOrder() {
+        var settings = DisplaySettings(density: .decorated, flags: .decorated)
+        settings.flags.showSeconds = true
+        settings.dateOrder = .usa
+        #expect(ClockFormatter.statusLabel(settings, date: fixture, timeZone: zone) == "1788532325 09/04/2026 11:32:05")
+    }
+
     @Test func dateUSAOrder() {
         var settings = DisplaySettings()
         settings.flags = ElementFlags(showDate: true)

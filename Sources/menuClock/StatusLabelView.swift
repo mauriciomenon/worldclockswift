@@ -15,7 +15,7 @@ struct StatusLabelView: View {
     var body: some View {
         Text(store.statusLabel)
             .font(.system(size: CGFloat(store.settings.statusFontSize)).monospacedDigit())
-            .foregroundStyle(.primary)
+            .foregroundStyle(usesGradient ? Color.white : Color.primary)
             .padding(.horizontal, 6)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
@@ -23,6 +23,31 @@ struct StatusLabelView: View {
                 onWidthChange(width)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(background)
+            .clipShape(usesGradient ? AnyShape(Capsule()) : AnyShape(Rectangle()))
             .contentShape(.rect)
+    }
+
+    private var usesGradient: Bool {
+        store.settings.statusBackground != .transparent
+    }
+
+    @ViewBuilder
+    private var background: some View {
+        switch store.settings.statusBackground {
+        case .transparent:
+            Color.clear
+        case .gradientPreset(let preset):
+            LinearGradient(colors: preset.colors, startPoint: .leading, endPoint: .trailing)
+        case .gradientCustom:
+            LinearGradient(
+                colors: [
+                    Color(hex: store.settings.gradientFromHex),
+                    Color(hex: store.settings.gradientToHex),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
     }
 }
