@@ -19,7 +19,7 @@ struct SettingsView: View {
             displayTab
                 .tabItem { L10n.text("Display") }
         }
-        .frame(width: 500, height: 500)
+        .frame(width: 560, height: 500)
     }
 
     // MARK: - Cities tab
@@ -27,14 +27,20 @@ struct SettingsView: View {
     private var citiesTab: some View {
         Form {
             Section {
-                Picker(L10n.string("Time zone"), selection: zonePickerBinding) {
-                    Text(L10n.string("Local system")).tag(Self.localSentinel)
-                    ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
-                        Text(Self.zoneDisplayName(identifier)).tag(identifier)
+                HStack(spacing: 8) {
+                    TextField("Search", text: $zoneQuery)
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.leading)
+                    Picker("", selection: zonePickerBinding) {
+                        Text(L10n.string("Local system")).tag(Self.localSentinel)
+                        ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
+                            Text(Self.zoneDisplayName(identifier)).tag(identifier)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 190)
                 }
-                TextField(L10n.string("Search time zone"), text: $zoneQuery)
-                    .textFieldStyle(.roundedBorder)
                 if !suggestions.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(suggestions, id: \.self) { identifier in
@@ -98,64 +104,71 @@ struct SettingsView: View {
     @ViewBuilder
     private func cityRow(_ index: Int) -> some View {
         let city = store.cities[index]
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                TextField(text: Binding(
-                    get: { store.cities[index].label },
-                    set: { store.renameCity(id: city.id, to: $0) }
-                )) {
-                    EmptyView()
-                }
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 170)
-
-                Toggle(L10n.string("DST +1h"), isOn: dstBinding(city))
-                    .toggleStyle(.checkbox)
-                    .font(.system(size: 11))
-                    .frame(width: 130, alignment: .leading)
-                    .help(L10n.string("Manual daylight saving: shifts this clock one hour."))
-
-                Spacer()
-
-                Button {
-                    store.moveCity(from: index, to: index - 1)
-                } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .buttonStyle(.borderless)
-                .disabled(index == 0)
-                .help(L10n.string("Move up"))
-
-                Button {
-                    store.moveCity(from: index, to: index + 2)
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .buttonStyle(.borderless)
-                .disabled(index >= store.cities.count - 1)
-                .help(L10n.string("Move down"))
-
-                Button {
-                    store.removeCity(id: city.id)
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 12))
-                }
-                .buttonStyle(.borderless)
-                .disabled(store.cities.count <= 1)
-                .padding(.leading, 12)
-                .help(L10n.string("Remove"))
+        HStack(spacing: 8) {
+            TextField(text: Binding(
+                get: { store.cities[index].label },
+                set: { store.renameCity(id: city.id, to: $0) }
+            )) {
+                EmptyView()
             }
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.leading)
+            .frame(width: 130)
+
+            Toggle(L10n.string("DST +1h"), isOn: dstBinding(city))
+                .toggleStyle(.checkbox)
+                .font(.system(size: 11))
+                .frame(width: 92, alignment: .leading)
+                .help(L10n.string("Manual daylight saving: shifts this clock one hour."))
 
             Text(zoneTitle(city))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .help(zoneTitle(city))
+
+            reorderButton(systemImage: "chevron.up", size: 14) {
+                store.moveCity(from: index, to: index - 1)
+            }
+            .disabled(index == 0)
+            .help(L10n.string("Move up"))
+
+            reorderButton(systemImage: "chevron.down", size: 14) {
+                store.moveCity(from: index, to: index + 2)
+            }
+            .disabled(index >= store.cities.count - 1)
+            .help(L10n.string("Move down"))
+
+            Button {
+                store.removeCity(id: city.id)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 12))
+                    .frame(width: 26, height: 24)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .disabled(store.cities.count <= 1)
+            .padding(.leading, 10)
+            .help(L10n.string("Remove"))
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
+    }
+
+    private func reorderButton(
+        systemImage: String,
+        size: CGFloat,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: size, weight: .semibold))
+                .frame(width: 26, height: 24)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
     }
 
     // MARK: - Display tab
