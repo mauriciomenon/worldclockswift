@@ -65,11 +65,18 @@ final class AppController: NSObject, NSApplicationDelegate {
         button.action = #selector(statusItemClicked)
         button.target = self
 
-        // Debug hook: MENUCLOCK_DEBUG_OPEN=1 opens the panel right away
+        // Debug hooks: MENUCLOCK_DEBUG_OPEN=1 opens the panel and
+        // MENUCLOCK_DEBUG_SETTINGS=1 opens settings right after launch
         // (used by the visual verification loop).
-        if ProcessInfo.processInfo.environment["MENUCLOCK_DEBUG_OPEN"] == "1" {
+        let environment = ProcessInfo.processInfo.environment
+        if environment["MENUCLOCK_DEBUG_OPEN"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                 self?.statusItemClicked()
+            }
+        }
+        if environment["MENUCLOCK_DEBUG_SETTINGS"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                self?.openSettings()
             }
         }
     }
