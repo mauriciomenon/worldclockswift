@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var showRestoreConfirmation = false
 
     private static let localSentinel = "__local__"
+    /// Picker-only row: shows "Select" as an instruction, never a choice.
+    private static let selectSentinel = ""
 
     var body: some View {
         TabView {
@@ -34,8 +36,8 @@ struct SettingsView: View {
                         HStack(spacing: 12) {
                             ZStack(alignment: .leading) {
                                 if zoneQuery.isEmpty {
-                                    Text("Search")
-                                        .foregroundStyle(.secondary)
+                                    L10n.text("Search")
+                                        .foregroundStyle(.tertiary)
                                         .allowsHitTesting(false)
                                 }
                                 TextField(text: $zoneQuery) {
@@ -48,6 +50,10 @@ struct SettingsView: View {
                             .frame(maxWidth: .infinity)
 
                             Picker("", selection: zonePickerBinding) {
+                                Text(L10n.string("Select"))
+                                    .tag(Self.selectSentinel)
+                                    .foregroundStyle(.secondary)
+                                    .disabled(true)
                                 Text(L10n.string("Local system")).tag(Self.localSentinel)
                                 ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
                                     Text(Self.zoneDisplayName(identifier)).tag(identifier)
@@ -420,7 +426,11 @@ struct SettingsView: View {
     private var zonePickerBinding: Binding<String> {
         Binding(
             get: { newZone },
-            set: { selectZone($0) }
+            set: { newValue in
+                // The "Select" row is display-only; picking it changes nothing.
+                guard newValue != Self.selectSentinel else { return }
+                selectZone(newValue)
+            }
         )
     }
 
