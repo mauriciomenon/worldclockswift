@@ -44,16 +44,21 @@ struct DropdownPanelView: View {
                             LocalBadge()
                         }
                     }
-                    Text(ClockFormatter.gmtOffsetString(store.primaryTimeZone, at: store.now))
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                    Text(ClockFormatter.gmtOffsetString(
+                        store.primaryTimeZone,
+                        at: store.now,
+                        extraSeconds: store.primaryCity?.extraSeconds ?? 0
+                    ))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(ClockFormatter.timeString(
                     store.now,
                     timeZone: store.primaryTimeZone,
                     hourCycle: store.settings.hourCycle,
-                    showSeconds: store.settings.flags.showSeconds
+                    showSeconds: store.settings.flags.showSeconds,
+                    dstExtraSeconds: store.primaryCity?.extraSeconds ?? 0
                 ))
                 .font(.system(size: 26, weight: .bold).monospacedDigit())
             }

@@ -6,8 +6,10 @@ import menuClockCore
 /// combination render exactly (the whole reason for the NSStatusItem path).
 /// Reading `store` here makes the menubar label reactive at 1 Hz.
 ///
-/// The measured width is reported back so the status item length always
-/// matches the real content and the label never clips.
+/// `fixedSize` is what keeps the label from ever clipping: the measured
+/// width is always the IDEAL text width (a constrained Text would truncate
+/// and report the stale proposal), so the status item length follows the
+/// content exactly when seconds, date or epoch grow the label.
 struct StatusLabelView: View {
     let store: ClockStore
     var onWidthChange: (CGFloat) -> Void = { _ in }
@@ -16,6 +18,8 @@ struct StatusLabelView: View {
         Text(store.statusLabel)
             .font(.system(size: CGFloat(store.settings.statusFontSize)).monospacedDigit())
             .foregroundStyle(usesGradient ? Color.white : Color.primary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 6)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width

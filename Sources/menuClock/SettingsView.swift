@@ -1,7 +1,8 @@
 import SwiftUI
 import menuClockCore
 
-/// Settings window content. C6 delivers the Cities tab; Display arrives in C7.
+/// Settings window content: Cities (list management) and Display (formats,
+/// menubar styling, rows and information density).
 struct SettingsView: View {
     let store: ClockStore
 
@@ -16,32 +17,117 @@ struct SettingsView: View {
             displayTab
                 .tabItem { L10n.text("Display") }
         }
-        .frame(width: 480, height: 440)
+        .frame(width: 500, height: 500)
+    }
+
+    // MARK: - Cities tab
+
+    private var citiesTab: some View {
+        Form {
+            Section {
+                Picker(L10n.string("Time zone"), selection: $newZone) {
+                    Text(L10n.string("Local system")).tag(Self.localSentinel)
+                    ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
+                        Text(Self.zoneDisplayName(identifier)).tag(identifier)
+                    }
+                }
+                Button(L10n.string("Add")) { addSelected() }
+                    .disabled(newZone.isEmpty)
+            } header: {
+                L10n.text("Add city")
+            } footer: {
+                L10n.text("Choose an IANA time zone or the local system, then click Add.")
+            }
+
+            Section {
+                ForEach(store.cities.indices, id: \.self) { index in
+                    cityRow(index)
+                }
+            } header: {
+                L10n.text("Cities")
+            } footer: {
+                L10n.text("Panel rows are sorted by GMT offset automatically.")
+            }
+
+            Section {
+                Picker(L10n.string("Menubar shows"), selection: primaryBinding) {
+                    ForEach(store.cities) { city in
+                        Text(city.label).tag(Optional(city.id))
+                    }
+                }
+            } header: {
+                L10n.text("Primary city")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    @ViewBuilder
+    private func cityRow(_ index: Int) -> some View {
+        let city = store.cities[index]
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                TextField(L10n.string("Name"), text: Binding(
+                    get: { store.cities[index].label },
+                    set: { store.renameCity(id: city.id, to: $0) }
+                ))
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 200)
+
+                if city.source.isLocal {
+                    LocalBadge()
+                }
+
+                Spacer()
+
+                Button {
+                    store.moveCity(from: index, to: index - 1)
+                } label: {
+                    Image(systemName: "chevron.up")
+                }
+                .buttonStyle(.borderless)
+                .disabled(index == 0)
+                .help(L10n.string("Move up"))
+
+                Button {
+                    store.moveCity(from: index, to: index + 2)
+                } label: {
+                    Image(systemName: "chevron.down")
+                }
+                .buttonStyle(.borderless)
+                .disabled(index >= store.cities.count - 1)
+                .help(L10n.string("Move down"))
+
+                Button {
+                    store.removeCity(id: city.id)
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.borderless)
+                .disabled(store.cities.count <= 1)
+                .help(L10n.string("Remove"))
+            }
+
+            HStack(spacing: 8) {
+                Text(zoneTitle(city))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .help(zoneTitle(city))
+                Spacer()
+                Toggle(L10n.string("DST +1h"), isOn: dstBinding(city))
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 11))
+                    .help(L10n.string("Manual daylight saving: shifts this clock one hour."))
+            }
+        }
+        .padding(.vertical, 2)
     }
 
     // MARK: - Display tab
 
     private var displayTab: some View {
         Form {
-            Section {
-                Picker(L10n.string("Density"), selection: densityBinding) {
-                    Text(L10n.string("TLDR")).tag("tldr")
-                    Text(L10n.string("Classic")).tag("classic")
-                    Text(L10n.string("Decorated")).tag("decorated")
-                    Text(L10n.string("Custom")).tag("custom")
-                }
-                .pickerStyle(.segmented)
-
-                Toggle(L10n.string("Seconds"), isOn: flagBinding(\.showSeconds))
-                Toggle(L10n.string("Date"), isOn: flagBinding(\.showDate))
-                Toggle(L10n.string("GMT offset"), isOn: flagBinding(\.showGMTOffset))
-                Toggle(L10n.string("Relative day"), isOn: flagBinding(\.showRelativeDay))
-                Toggle(L10n.string("24h secondary time"), isOn: flagBinding(\.showSecondary24h))
-                Toggle(L10n.string("Unix epoch"), isOn: flagBinding(\.showEpoch))
-            } header: {
-                L10n.text("Information")
-            }
-
             Section {
                 Picker(L10n.string("Hour cycle"), selection: settingsBinding(\.hourCycle)) {
                     Text(L10n.string("24h")).tag(HourCycle.h24)
@@ -89,10 +175,41 @@ struct SettingsView: View {
                     Spacer()
                     StatusLabelView(store: store)
                         .frame(height: 24)
-                        .frame(maxWidth: 280)
+                        .frame(maxWidth: 300)
                 }
             } header: {
                 L10n.text("Menubar")
+            }
+
+            Section {
+                Toggle(L10n.string("Analog clock"), isOn: flagBinding(\.showAnalogClock))
+                HStack {
+                    Slider(value: rowFontSizeBinding, in: 13...22, step: 1)
+                    Text("\(store.settings.rowFontSize) pt")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(width: 48, alignment: .trailing)
+                }
+            } header: {
+                L10n.text("Panel rows")
+            }
+
+            Section {
+                Picker(L10n.string("Density"), selection: densityBinding) {
+                    Text(L10n.string("TLDR")).tag("tldr")
+                    Text(L10n.string("Classic")).tag("classic")
+                    Text(L10n.string("Decorated")).tag("decorated")
+                    Text(L10n.string("Custom")).tag("custom")
+                }
+
+                Toggle(L10n.string("Seconds"), isOn: flagBinding(\.showSeconds))
+                Toggle(L10n.string("Date"), isOn: flagBinding(\.showDate))
+                Toggle(L10n.string("GMT offset"), isOn: flagBinding(\.showGMTOffset))
+                Toggle(L10n.string("Relative day"), isOn: flagBinding(\.showRelativeDay))
+                Toggle(L10n.string("24h secondary time"), isOn: flagBinding(\.showSecondary24h))
+                Toggle(L10n.string("Unix epoch"), isOn: flagBinding(\.showEpoch))
+            } header: {
+                L10n.text("Information")
             }
         }
         .formStyle(.grouped)
@@ -144,6 +261,15 @@ struct SettingsView: View {
         )
     }
 
+    private var rowFontSizeBinding: Binding<Double> {
+        Binding(
+            get: { Double(store.settings.rowFontSize) },
+            set: { newValue in
+                store.modifySettings { $0.rowFontSize = Int(newValue) }
+            }
+        )
+    }
+
     private var backgroundBinding: Binding<String> {
         Binding(
             get: {
@@ -186,93 +312,6 @@ struct SettingsView: View {
         )
     }
 
-    // MARK: - Cities tab
-
-    private var citiesTab: some View {
-        Form {
-            Section {
-                Picker(L10n.string("Time zone"), selection: $newZone) {
-                    Text(L10n.string("Local system")).tag(Self.localSentinel)
-                    ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
-                        Text(Self.zoneDisplayName(identifier)).tag(identifier)
-                    }
-                }
-                Button(L10n.string("Add")) { addSelected() }
-                    .disabled(newZone.isEmpty)
-            } header: {
-                L10n.text("Add city")
-            }
-
-            Section {
-                ForEach(store.cities.indices, id: \.self) { index in
-                    cityRow(index)
-                }
-            } header: {
-                L10n.text("Cities")
-            } footer: {
-                L10n.text("Panel rows are sorted by GMT offset automatically.")
-            }
-
-            Section {
-                Picker(L10n.string("Menubar shows"), selection: primaryBinding) {
-                    ForEach(store.cities) { city in
-                        Text(city.label).tag(Optional(city.id))
-                    }
-                }
-            } header: {
-                L10n.text("Primary city")
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    @ViewBuilder
-    private func cityRow(_ index: Int) -> some View {
-        let city = store.cities[index]
-        HStack(spacing: 8) {
-            TextField(L10n.string("Name"), text: Binding(
-                get: { store.cities[index].label },
-                set: { store.renameCity(id: city.id, to: $0) }
-            ))
-            .textFieldStyle(.roundedBorder)
-            .frame(maxWidth: 140)
-
-            Text(zoneTitle(city))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .help(Self.zoneDisplayName(city.source))
-
-            Spacer()
-
-            Button {
-                store.moveCity(from: index, to: index - 1)
-            } label: {
-                Image(systemName: "chevron.up")
-            }
-            .buttonStyle(.borderless)
-            .disabled(index == 0)
-            .help(L10n.string("Move up"))
-
-            Button {
-                store.moveCity(from: index, to: index + 2)
-            } label: {
-                Image(systemName: "chevron.down")
-            }
-            .buttonStyle(.borderless)
-            .disabled(index >= store.cities.count - 1)
-            .help(L10n.string("Move down"))
-
-            Button {
-                store.removeCity(id: city.id)
-            } label: {
-                Image(systemName: "trash")
-            }
-            .buttonStyle(.borderless)
-            .disabled(store.cities.count <= 1)
-            .help(L10n.string("Remove"))
-        }
-    }
-
     // MARK: - Actions
 
     private func addSelected() {
@@ -293,25 +332,23 @@ struct SettingsView: View {
         )
     }
 
+    private func dstBinding(_ city: CityClock) -> Binding<Bool> {
+        Binding(
+            get: { city.manualDST },
+            set: { store.setManualDST(id: city.id, enabled: $0) }
+        )
+    }
+
     // MARK: - Display names
 
     private static func zoneDisplayName(_ identifier: String) -> String {
         identifier.replacingOccurrences(of: "_", with: " ")
     }
 
-    private static func zoneDisplayName(_ source: ZoneSource) -> String {
-        switch source {
-        case .local: return L10n.string("Local system")
-        case .zone(let identifier): return Self.zoneDisplayName(identifier)
-        }
-    }
-
     private func zoneTitle(_ city: CityClock) -> String {
         switch city.source {
         case .local: return L10n.string("Local system")
-        case .zone(let identifier):
-            return Self.zoneDisplayName(identifier)
-                .split(separator: "/").last.map(String.init) ?? identifier
+        case .zone(let identifier): return Self.zoneDisplayName(identifier)
         }
     }
 }

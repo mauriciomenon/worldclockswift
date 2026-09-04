@@ -68,6 +68,28 @@ struct TimeFormattingTests {
     @Test func secondary24h() {
         #expect(ClockFormatter.secondary24hString(fixture, timeZone: TimeZone(identifier: shanghai)!) == "22:32")
     }
+
+    @Test func manualDSTShiftsTimeAndOffset() {
+        let zone = TimeZone(identifier: sp)!
+        // Sao Paulo 11:32 with the manual DST toggle on reads 12:32, GMT-2.
+        #expect(ClockFormatter.timeString(fixture, timeZone: zone, hourCycle: .h24, showSeconds: false, dstExtraSeconds: 3600) == "12:32")
+        #expect(ClockFormatter.gmtOffsetString(zone, at: fixture, extraSeconds: 3600) == "GMT-2")
+        // Epoch stays absolute even with manual DST on.
+        #expect(ClockFormatter.epochString(fixture) == "1788532325")
+    }
+
+    @Test func manualDSTCanFlipRelativeDay() {
+        // 23:30 local + 1h manual DST crosses into Sep 4; the reference day
+        // is Sep 3, so the clock reads one day ahead.
+        let lateEvening = date(2026, 9, 4, 2, 30, in: utc) // 23:30 Sep 3 in SP
+        let reference = date(2026, 9, 3, 22, 0, in: utc)   // Sep 3 in UTC
+        let offset = ClockFormatter.dayOffset(
+            from: lateEvening, in: TimeZone(identifier: sp)!,
+            to: reference, in: TimeZone(identifier: utc)!,
+            fromExtraSeconds: 3600
+        )
+        #expect(offset == 1)
+    }
 }
 
 // MARK: - Date components and orders
@@ -301,5 +323,14 @@ struct ModelTests {
         #expect(DensityPreset.flags(for: .tldr) == ElementFlags())
         #expect(DensityPreset.flags(for: .classic).showGMTOffset)
         #expect(DensityPreset.flags(for: .decorated).showEpoch)
+    }
+
+    @Test func analogClockDefaultsOnAndSurvivesLenientDecode() throws {
+        #expect(ElementFlags().showAnalogClock)
+        let flags = try JSONDecoder().decode(ElementFlags.self, from: Data("{}".utf8))
+        #expect(flags.showAnalogClock)
+        let explicitOff = #"{"showAnalogClock":false}"#
+        let off = try JSONDecoder().decode(ElementFlags.self, from: Data(explicitOff.utf8))
+        #expect(!off.showAnalogClock)
     }
 }

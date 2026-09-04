@@ -7,7 +7,8 @@ import menuClockCore
 struct AnalogClockView: View {
     let date: Date
     let timeZone: TimeZone
-    var size: CGFloat = 40
+    var dstExtraSeconds: Int = 0
+    var size: CGFloat = 44
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -40,7 +41,7 @@ struct AnalogClockView: View {
             for (angle, label) in numerals {
                 context.draw(
                     Text(label)
-                        .font(.system(size: 7.5, weight: .semibold))
+                        .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(ink.opacity(0.85)),
                     at: point(center, degrees: angle, distance: radius * 0.6)
                 )
@@ -48,7 +49,8 @@ struct AnalogClockView: View {
 
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
-            let components = calendar.dateComponents([.hour, .minute, .second], from: date)
+            let shifted = date.addingTimeInterval(TimeInterval(dstExtraSeconds))
+            let components = calendar.dateComponents([.hour, .minute, .second], from: shifted)
             let hour = Double(components.hour ?? 0)
             let minute = Double(components.minute ?? 0)
             let second = Double(components.second ?? 0)

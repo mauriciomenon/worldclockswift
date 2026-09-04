@@ -12,11 +12,14 @@ public enum ClockFormatter {
     // MARK: - Time
 
     /// "HH:mm", "HH:mm:ss", "h:mm AM" or "h:mm:ss AM" depending on settings.
+    /// `dstExtraSeconds` implements the manual DST toggle: the wall clock
+    /// shifts by the given amount on top of the zone.
     public static func timeString(
         _ date: Date,
         timeZone: TimeZone,
         hourCycle: HourCycle,
-        showSeconds: Bool
+        showSeconds: Bool,
+        dstExtraSeconds: Int = 0
     ) -> String {
         let format: String
         switch (hourCycle, showSeconds) {
@@ -25,12 +28,24 @@ public enum ClockFormatter {
         case (.h12, false): format = "h:mm a"
         case (.h12, true): format = "h:mm:ss a"
         }
-        return string(date, timeZone: timeZone, format: format)
+        return string(
+            date.addingTimeInterval(TimeInterval(dstExtraSeconds)),
+            timeZone: timeZone,
+            format: format
+        )
     }
 
     /// The secondary 24h readout shown on decorated rows.
-    public static func secondary24hString(_ date: Date, timeZone: TimeZone) -> String {
-        string(date, timeZone: timeZone, format: "HH:mm")
+    public static func secondary24hString(
+        _ date: Date,
+        timeZone: TimeZone,
+        dstExtraSeconds: Int = 0
+    ) -> String {
+        string(
+            date.addingTimeInterval(TimeInterval(dstExtraSeconds)),
+            timeZone: timeZone,
+            format: "HH:mm"
+        )
     }
 
     // MARK: - Date
@@ -40,18 +55,20 @@ public enum ClockFormatter {
         _ date: Date,
         timeZone: TimeZone,
         component: DateComponent,
-        order: DateOrder
+        order: DateOrder,
+        dstExtraSeconds: Int = 0
     ) -> String {
+        let shifted = date.addingTimeInterval(TimeInterval(dstExtraSeconds))
         let separator = order == .iso ? "-" : "/"
         switch component {
         case .none:
             return ""
         case .day:
-            return string(date, timeZone: timeZone, format: "dd")
+            return string(shifted, timeZone: timeZone, format: "dd")
         case .monthDay:
             // ISO and US lead with the month; EU/BR leads with the day.
             let format = order == .europeBrazil ? "dd\(separator)MM" : "MM\(separator)dd"
-            return string(date, timeZone: timeZone, format: format)
+            return string(shifted, timeZone: timeZone, format: format)
         case .yearMonthDay:
             let format: String
             switch order {
@@ -59,16 +76,21 @@ public enum ClockFormatter {
             case .usa: format = "MM\(separator)dd\(separator)yyyy"
             case .europeBrazil: format = "dd\(separator)MM\(separator)yyyy"
             }
-            return string(date, timeZone: timeZone, format: format)
+            return string(shifted, timeZone: timeZone, format: format)
         }
     }
 
     // MARK: - Offsets and relative day
 
     /// Live GMT offset, e.g. "GMT-3", "GMT+1", "GMT+5:30", "GMT+5:45".
-    /// Computed from the time zone at `date` so DST is always current.
-    public static func gmtOffsetString(_ timeZone: TimeZone, at date: Date) -> String {
-        let totalMinutes = timeZone.secondsFromGMT(for: date) / 60
+    /// Computed from the time zone at `date` so DST is always current; the
+    /// manual DST toggle adds its hour on top.
+    public static func gmtOffsetString(
+        _ timeZone: TimeZone,
+        at date: Date,
+        extraSeconds: Int = 0
+    ) -> String {
+        let totalMinutes = (timeZone.secondsFromGMT(for: date) + extraSeconds) / 60
         let sign = totalMinutes < 0 ? "-" : "+"
         let hours = abs(totalMinutes) / 60
         let minutes = abs(totalMinutes) % 60
@@ -85,9 +107,11 @@ public enum ClockFormatter {
         from date: Date,
         in zone: TimeZone,
         to reference: Date,
-        in referenceZone: TimeZone
+        in referenceZone: TimeZone,
+        fromExtraSeconds: Int = 0
     ) -> Int {
-        dayNumber(date, in: zone) - dayNumber(reference, in: referenceZone)
+        dayNumber(date.addingTimeInterval(TimeInterval(fromExtraSeconds)), in: zone)
+            - dayNumber(reference, in: referenceZone)
     }
 
     /// Local calendar-day number: wall-clock seconds since the epoch
@@ -113,11 +137,13 @@ public enum ClockFormatter {
 
     /// Menubar label: additive parts in fixed order epoch | date | time.
     /// With classic flags this is just "HH:mm" (or with seconds), which is
-    /// the requested default for the Sao Paulo primary city.
+    /// the requested default for the Sao Paulo primary city. The epoch is
+    /// absolute and therefore never shifted by the manual DST toggle.
     public static func statusLabel(
         _ settings: DisplaySettings,
         date: Date,
-        timeZone: TimeZone
+        timeZone: TimeZone,
+        dstExtraSeconds: Int = 0
     ) -> String {
         var parts: [String] = []
         if settings.flags.showEpoch {
@@ -128,14 +154,16 @@ public enum ClockFormatter {
                 date,
                 timeZone: timeZone,
                 component: settings.dateComponent,
-                order: settings.dateOrder
+                order: settings.dateOrder,
+                dstExtraSeconds: dstExtraSeconds
             ))
         }
         parts.append(timeString(
             date,
             timeZone: timeZone,
             hourCycle: settings.hourCycle,
-            showSeconds: settings.flags.showSeconds
+            showSeconds: settings.flags.showSeconds,
+            dstExtraSeconds: dstExtraSeconds
         ))
         return parts.joined(separator: " ")
     }

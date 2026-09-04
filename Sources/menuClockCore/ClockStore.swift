@@ -38,9 +38,15 @@ public final class ClockStore: NSObject {
     }
 
     /// Menubar text; the SwiftUI host re-renders on every dependency change
-    /// and Text diffing makes identical strings a no-op.
+    /// and Text diffing makes identical strings a no-op. Honors the primary
+    /// city's manual DST toggle.
     public var statusLabel: String {
-        ClockFormatter.statusLabel(settings, date: now, timeZone: primaryTimeZone)
+        ClockFormatter.statusLabel(
+            settings,
+            date: now,
+            timeZone: primaryTimeZone,
+            dstExtraSeconds: primaryCity?.extraSeconds ?? 0
+        )
     }
 
     // MARK: - Clock
@@ -121,6 +127,13 @@ public final class ClockStore: NSObject {
     public func renameCity(id: UUID, to label: String) {
         if let index = cities.firstIndex(where: { $0.id == id }) {
             cities[index].label = label
+            save()
+        }
+    }
+
+    public func setManualDST(id: UUID, enabled: Bool) {
+        if let index = cities.firstIndex(where: { $0.id == id }) {
+            cities[index].manualDST = enabled
             save()
         }
     }

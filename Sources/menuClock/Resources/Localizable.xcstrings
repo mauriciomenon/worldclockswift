@@ -81,6 +81,22 @@
         }
       }
     },
+    "Analog clock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analog clock"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relogio analogico"
+          }
+        }
+      }
+    },
     "Blue-Indigo": {
       "localizations": {
         "en": {
@@ -93,6 +109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Azul-Indigo"
+          }
+        }
+      }
+    },
+    "Choose an IANA time zone or the local system, then click Add.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an IANA time zone or the local system, then click Add."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha um fuso IANA ou o sistema local e clique em Adicionar."
           }
         }
       }
@@ -221,6 +253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gradiente personalizado"
+          }
+        }
+      }
+    },
+    "DST +1h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DST +1h"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horario de verao +1h"
           }
         }
       }
@@ -605,6 +653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Laranja-Rosa"
+          }
+        }
+      }
+    },
+    "Panel rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panel rows"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linhas do painel"
           }
         }
       }

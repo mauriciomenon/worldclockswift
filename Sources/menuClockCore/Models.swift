@@ -82,15 +82,28 @@ public struct CityClock: Codable, Hashable, Identifiable, Sendable {
     public var label: String
     public var source: ZoneSource
     public var emoji: String?
+    /// User-controlled daylight saving: shifts this clock +1h regardless of
+    /// what the zone database says. The user owns the consistency.
+    public var manualDST: Bool
 
-    public init(id: UUID = UUID(), label: String, source: ZoneSource, emoji: String? = nil) {
+    public init(
+        id: UUID = UUID(),
+        label: String,
+        source: ZoneSource,
+        emoji: String? = nil,
+        manualDST: Bool = false
+    ) {
         self.id = id
         self.label = label
         self.source = source
         self.emoji = emoji
+        self.manualDST = manualDST
     }
 
     public var timeZone: TimeZone { source.timeZone }
+
+    /// Seconds to add on top of the zone when manual DST is checked.
+    public var extraSeconds: Int { manualDST ? 3600 : 0 }
 }
 
 // Lenient decode so adding fields later never invalidates existing blobs.
@@ -101,6 +114,7 @@ extension CityClock {
         label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
         source = try container.decodeIfPresent(ZoneSource.self, forKey: .source) ?? .local
         emoji = try container.decodeIfPresent(String.self, forKey: .emoji) ?? nil
+        manualDST = try container.decodeIfPresent(Bool.self, forKey: .manualDST) ?? false
     }
 }
 
@@ -120,6 +134,7 @@ public struct ElementFlags: Codable, Hashable, Sendable {
     public var showRelativeDay: Bool
     public var showEpoch: Bool
     public var showSecondary24h: Bool
+    public var showAnalogClock: Bool
 
     public init(
         showSeconds: Bool = false,
@@ -127,7 +142,8 @@ public struct ElementFlags: Codable, Hashable, Sendable {
         showGMTOffset: Bool = false,
         showRelativeDay: Bool = false,
         showEpoch: Bool = false,
-        showSecondary24h: Bool = false
+        showSecondary24h: Bool = false,
+        showAnalogClock: Bool = true
     ) {
         self.showSeconds = showSeconds
         self.showDate = showDate
@@ -135,6 +151,7 @@ public struct ElementFlags: Codable, Hashable, Sendable {
         self.showRelativeDay = showRelativeDay
         self.showEpoch = showEpoch
         self.showSecondary24h = showSecondary24h
+        self.showAnalogClock = showAnalogClock
     }
 
     public static let tldr = ElementFlags()
@@ -199,6 +216,8 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
     public var dateOrder: DateOrder
     /// Status item font size, clamped to 11...22 by the UI.
     public var statusFontSize: Int
+    /// Panel row main time font size, clamped to 13...22 by the UI.
+    public var rowFontSize: Int
     public var statusBackground: StatusBackground
     public var gradientFromHex: String
     public var gradientToHex: String
@@ -211,6 +230,7 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
         dateComponent: DateComponent = .yearMonthDay,
         dateOrder: DateOrder = .iso,
         statusFontSize: Int = 13,
+        rowFontSize: Int = 17,
         statusBackground: StatusBackground = .transparent,
         gradientFromHex: String = "#3B82F6",
         gradientToHex: String = "#6366F1"
@@ -222,6 +242,7 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
         self.dateComponent = dateComponent
         self.dateOrder = dateOrder
         self.statusFontSize = statusFontSize
+        self.rowFontSize = rowFontSize
         self.statusBackground = statusBackground
         self.gradientFromHex = gradientFromHex
         self.gradientToHex = gradientToHex
@@ -245,6 +266,7 @@ extension ElementFlags {
         showRelativeDay = try container.decodeIfPresent(Bool.self, forKey: .showRelativeDay) ?? false
         showEpoch = try container.decodeIfPresent(Bool.self, forKey: .showEpoch) ?? false
         showSecondary24h = try container.decodeIfPresent(Bool.self, forKey: .showSecondary24h) ?? false
+        showAnalogClock = try container.decodeIfPresent(Bool.self, forKey: .showAnalogClock) ?? true
     }
 }
 
@@ -261,6 +283,7 @@ extension DisplaySettings {
             ?? .yearMonthDay
         dateOrder = try container.decodeIfPresent(DateOrder.self, forKey: .dateOrder) ?? .iso
         statusFontSize = try container.decodeIfPresent(Int.self, forKey: .statusFontSize) ?? 13
+        rowFontSize = try container.decodeIfPresent(Int.self, forKey: .rowFontSize) ?? 17
         statusBackground = try container.decodeIfPresent(
             StatusBackground.self, forKey: .statusBackground) ?? .transparent
         gradientFromHex = try container.decodeIfPresent(String.self, forKey: .gradientFromHex)

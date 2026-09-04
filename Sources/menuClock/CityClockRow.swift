@@ -1,9 +1,9 @@
 import SwiftUI
 import menuClockCore
 
-/// One world-clock row in the dropdown, laid out like the reference app:
-/// name + details on the left, analog face in the middle, digital times on
-/// the right. Visible details follow the density flags.
+/// One world-clock row in the dropdown: analog face on the left rail, name
+/// and details in the middle, digital times right-aligned. Visible details
+/// follow the density flags.
 struct CityClockRow: View {
     let store: ClockStore
     let city: CityClock
@@ -23,17 +23,28 @@ struct CityClockRow: View {
     }
 
     private var rowLayout: some View {
-        // Fixed-width center column so every analog face lines up in one
-        // vertical rail regardless of how wide the text columns are.
+        // Fixed-width left rail so every analog face lines up in one
+        // vertical column regardless of how wide the text columns are.
         HStack(spacing: 0) {
-            leftColumn
-                .frame(maxWidth: .infinity, alignment: .leading)
-            AnalogClockView(date: store.now, timeZone: city.timeZone)
-                .frame(width: 52)
+            if store.settings.flags.showAnalogClock {
+                AnalogClockView(
+                    date: store.now,
+                    timeZone: city.timeZone,
+                    dstExtraSeconds: city.extraSeconds
+                )
+                .frame(width: 56)
+                leftColumn
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 8)
+            } else {
+                leftColumn
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 12)
+            }
             rightColumn
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .padding(.vertical, 3)
         .background(hovered ? Color.primary.opacity(0.06) : Color.clear)
         .contentShape(.rect)
@@ -43,16 +54,18 @@ struct CityClockRow: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(city.label)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: max(CGFloat(store.settings.rowFontSize) - 4, 11), weight: .medium))
                     .lineLimit(1)
                 if city.source.isLocal {
                     LocalBadge()
                 }
             }
             if store.settings.flags.showGMTOffset {
-                Text(ClockFormatter.gmtOffsetString(city.timeZone, at: store.now))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                Text(ClockFormatter.gmtOffsetString(
+                    city.timeZone, at: store.now, extraSeconds: city.extraSeconds
+                ))
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
             }
             if store.settings.flags.showRelativeDay, !relativeDayKey.isEmpty {
                 L10n.text(relativeDayKey)
@@ -69,7 +82,8 @@ struct CityClockRow: View {
                     store.now,
                     timeZone: city.timeZone,
                     component: store.settings.dateComponent,
-                    order: store.settings.dateOrder
+                    order: store.settings.dateOrder,
+                    dstExtraSeconds: city.extraSeconds
                 ))
                 .font(.system(size: 10).monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -78,13 +92,16 @@ struct CityClockRow: View {
                 store.now,
                 timeZone: city.timeZone,
                 hourCycle: store.settings.hourCycle,
-                showSeconds: store.settings.flags.showSeconds
+                showSeconds: store.settings.flags.showSeconds,
+                dstExtraSeconds: city.extraSeconds
             ))
-            .font(.system(size: 17, weight: .semibold).monospacedDigit())
+            .font(.system(size: CGFloat(store.settings.rowFontSize), weight: .semibold).monospacedDigit())
             if store.settings.flags.showSecondary24h {
-                Text(ClockFormatter.secondary24hString(store.now, timeZone: city.timeZone))
-                    .font(.system(size: 10).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                Text(ClockFormatter.secondary24hString(
+                    store.now, timeZone: city.timeZone, dstExtraSeconds: city.extraSeconds
+                ))
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.secondary)
             }
             if store.settings.flags.showEpoch {
                 Text(ClockFormatter.epochString(store.now))
@@ -98,7 +115,8 @@ struct CityClockRow: View {
     private var relativeDayKey: String {
         let offset = ClockFormatter.dayOffset(
             from: store.now, in: city.timeZone,
-            to: store.now, in: store.primaryTimeZone
+            to: store.now, in: store.primaryTimeZone,
+            fromExtraSeconds: city.extraSeconds
         )
         switch offset {
         case 0: return "Today"

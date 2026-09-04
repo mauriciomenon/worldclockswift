@@ -85,11 +85,13 @@ struct ClockStoreTests {
         let store = ClockStore(defaults: defaults)
         store.addCity(CityClock(label: "Lisboa", source: .zone("Europe/Lisbon")))
         store.applyDensity(.decorated)
+        let lisboa = store.cities.first { $0.label == "Lisboa" }!
+        store.setManualDST(id: lisboa.id, enabled: true)
 
         let reloaded = ClockStore(defaults: defaults)
         #expect(reloaded.cities.count == 9)
         #expect(reloaded.settings.density == .decorated)
-        #expect(reloaded.cities.contains { $0.label == "Lisboa" })
+        #expect(reloaded.cities.first { $0.label == "Lisboa" }?.manualDST == true)
     }
 
     @Test func statusLabelFollowsInjectedNow() {
