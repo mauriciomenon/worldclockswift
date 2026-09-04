@@ -20,6 +20,37 @@ public enum ZoneSource: Codable, Hashable, Sendable {
         if case .local = self { return true }
         return false
     }
+
+    // Hand-rolled Codable for a clean blob: {"zone":"America/Sao_Paulo"}
+    // or {"local":true} (the derived form nests payloads under _0).
+    private enum CodingKeys: String, CodingKey {
+        case local
+        case zone
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let identifier = try container.decodeIfPresent(String.self, forKey: .zone) {
+            self = .zone(identifier)
+        } else if container.contains(.local) {
+            self = .local
+        } else {
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(
+                    codingPath: container.codingPath,
+                    debugDescription: "ZoneSource needs a zone identifier or the local flag"
+                )
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .local: try container.encode(true, forKey: .local)
+        case .zone(let identifier): try container.encode(identifier, forKey: .zone)
+        }
+    }
 }
 
 public struct CityClock: Codable, Hashable, Identifiable, Sendable {
@@ -167,7 +198,47 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
     public static let standard = DisplaySettings()
 }
 
+// Lenient decode: fields added in future versions fall back to defaults
+// instead of invalidating blobs persisted by older builds.
+extension ElementFlags {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        showSeconds = try container.decodeIfPresent(Bool.self, forKey: .showSeconds) ?? false
+        showDate = try container.decodeIfPresent(Bool.self, forKey: .showDate) ?? false
+        showGMTOffset = try container.decodeIfPresent(Bool.self, forKey: .showGMTOffset) ?? false
+        showRelativeDay = try container.decodeIfPresent(Bool.self, forKey: .showRelativeDay) ?? false
+        showEpoch = try container.decodeIfPresent(Bool.self, forKey: .showEpoch) ?? false
+        showSecondary24h = try container.decodeIfPresent(Bool.self, forKey: .showSecondary24h) ?? false
+    }
+}
+
+extension DisplaySettings {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
+            ?? Self.currentSchemaVersion
+        density = try container.decodeIfPresent(Density.self, forKey: .density) ?? .classic
+        flags = try container.decodeIfPresent(ElementFlags.self, forKey: .flags) ?? .classic
+        hourCycle = try container.decodeIfPresent(HourCycle.self, forKey: .hourCycle) ?? .h24
+        dateComponent = try container.decodeIfPresent(DateComponent.self, forKey: .dateComponent)
+            ?? .yearMonthDay
+        dateOrder = try container.decodeIfPresent(DateOrder.self, forKey: .dateOrder) ?? .iso
+        statusFontSize = try container.decodeIfPresent(Int.self, forKey: .statusFontSize) ?? 13
+        statusBackground = try container.decodeIfPresent(
+            StatusBackground.self, forKey: .statusBackground) ?? .transparent
+        gradientFromHex = try container.decodeIfPresent(String.self, forKey: .gradientFromHex)
+            ?? "#3B82F6"
+        gradientToHex = try container.decodeIfPresent(String.self, forKey: .gradientToHex)
+            ?? "#6366F1"
+    }
+}
+
 public enum DefaultCities {
+    /// The menubar shows this zone's clock by default (user request).
+    public static let primaryZoneIdentifier = "America/Sao_Paulo"
+
     /// Initial list, ordered by descending GMT offset (northern/western
     /// spread), mirroring the reference app. Offsets shown at runtime are
     /// always computed live, never taken from this order.

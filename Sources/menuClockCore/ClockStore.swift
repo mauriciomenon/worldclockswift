@@ -1,0 +1,148 @@
+import Foundation
+import Observation
+
+/// Single observable state holder. @MainActor by construction; the 1 Hz
+/// timer uses target/selector (no @Sendable closure) and is added to
+/// RunLoop.main in .common mode so the panel keeps ticking while open.
+@MainActor
+@Observable
+public final class ClockStore: NSObject {
+    public private(set) var cities: [CityClock]
+    public var settings: DisplaySettings
+    public var primaryCityID: UUID?
+    public private(set) var now: Date
+
+    private var timer: Timer?
+    private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let state = SettingsPersistence.load(from: defaults)
+        self.cities = state.cities
+        self.settings = state.settings
+        self.primaryCityID = state.primaryCityID
+            ?? state.cities.first { $0.source == .zone(DefaultCities.primaryZoneIdentifier) }?.id
+            ?? state.cities.first?.id
+        self.now = Date()
+        super.init()
+    }
+
+    // MARK: - Derived state
+
+    public var primaryCity: CityClock? {
+        cities.first { $0.id == primaryCityID } ?? cities.first
+    }
+
+    public var primaryTimeZone: TimeZone {
+        primaryCity?.timeZone ?? .current
+    }
+
+    /// Menubar text; the SwiftUI host re-renders on every dependency change
+    /// and Text diffing makes identical strings a no-op.
+    public var statusLabel: String {
+        ClockFormatter.statusLabel(settings, date: now, timeZone: primaryTimeZone)
+    }
+
+    // MARK: - Clock
+
+    public func startClock() {
+        guard timer == nil else { return }
+        now = Date()
+        // Align to the wall second so the displayed seconds flip on time.
+        let nextSecond = Date(
+            timeIntervalSince1970: (Date().timeIntervalSince1970 + 1).rounded(.up)
+        )
+        let newTimer = Timer(
+            fireAt: nextSecond,
+            interval: 1.0,
+            target: self,
+            selector: #selector(tickFired),
+            userInfo: nil,
+            repeats: true
+        )
+        newTimer.tolerance = 0.1
+        RunLoop.main.add(newTimer, forMode: .common)
+        timer = newTimer
+    }
+
+    public func stopClock() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    @objc private func tickFired() {
+        now = Date()
+    }
+
+    /// Test hook: injects a fixed instant as if the timer had fired.
+    public func tickForTesting(with date: Date) {
+        now = date
+    }
+
+    /// Call on application termination (the Timer retains self until here).
+    public func shutdown() {
+        stopClock()
+        save()
+    }
+
+    // MARK: - Mutations (each persists immediately)
+
+    public func save() {
+        SettingsPersistence.save(
+            PersistedState(cities: cities, primaryCityID: primaryCityID, settings: settings),
+            to: defaults
+        )
+    }
+
+    public func addCity(_ city: CityClock) {
+        cities.append(city)
+        save()
+    }
+
+    public func removeCity(id: UUID) {
+        cities.removeAll { $0.id == id }
+        if primaryCityID == id {
+            primaryCityID = defaultPrimaryID()
+        }
+        save()
+    }
+
+    public func moveCity(from offset: Int, to destination: Int) {
+        guard cities.indices.contains(offset) else { return }
+        let moving = cities.remove(at: offset)
+        let insertIndex = destination > offset ? destination - 1 : destination
+        let clamped = min(max(insertIndex, 0), cities.count)
+        cities.insert(moving, at: clamped)
+        save()
+    }
+
+    public func renameCity(id: UUID, to label: String) {
+        if let index = cities.firstIndex(where: { $0.id == id }) {
+            cities[index].label = label
+            save()
+        }
+    }
+
+    public func setPrimaryCity(id: UUID?) {
+        primaryCityID = id ?? defaultPrimaryID()
+        save()
+    }
+
+    /// Applies a density preset as a snapshot of the per-element flags.
+    public func applyDensity(_ density: Density) {
+        settings.density = density
+        settings.flags = DensityPreset.flags(for: density)
+        save()
+    }
+
+    /// Escape hatch for settings UIs: mutate then persist.
+    public func modifySettings(_ change: (inout DisplaySettings) -> Void) {
+        change(&settings)
+        save()
+    }
+
+    private func defaultPrimaryID() -> UUID? {
+        cities.first { $0.source == .zone(DefaultCities.primaryZoneIdentifier) }?.id
+            ?? cities.first?.id
+    }
+}
