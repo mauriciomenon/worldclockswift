@@ -29,7 +29,7 @@ final class SettingsWindowController {
         ))
         window.title = L10n.string("Settings")
         window.styleMask = [.titled, .closable]
-        window.setContentSize(NSSize(width: 460, height: 380))
+        window.setContentSize(NSSize(width: 480, height: 440))
         window.isReleasedWhenClosed = false
         window.center()
         self.window = window
