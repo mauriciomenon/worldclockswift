@@ -205,6 +205,14 @@ public enum GradientPreset: String, Codable, Hashable, Sendable {
     case greenTeal
 }
 
+/// Where the GMT offset label sits on a panel row.
+public enum GmtPosition: String, Codable, Hashable, Sendable {
+    /// Next to the city name (the reference app layout, default).
+    case underName
+    /// Directly below the row's big time, only there.
+    case underTime
+}
+
 public struct DisplaySettings: Codable, Hashable, Sendable {
     public static let currentSchemaVersion = 1
 
@@ -221,6 +229,10 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
     public var statusBackground: StatusBackground
     public var gradientFromHex: String
     public var gradientToHex: String
+    /// What clicking a row copies.
+    public var clickCopyFormat: CopyFormat
+    /// Where the GMT offset label renders on panel rows.
+    public var gmtPosition: GmtPosition
 
     public init(
         schemaVersion: Int = DisplaySettings.currentSchemaVersion,
@@ -233,7 +245,9 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
         rowFontSize: Int = 17,
         statusBackground: StatusBackground = .transparent,
         gradientFromHex: String = "#3B82F6",
-        gradientToHex: String = "#6366F1"
+        gradientToHex: String = "#6366F1",
+        clickCopyFormat: CopyFormat = .iso,
+        gmtPosition: GmtPosition = .underName
     ) {
         self.schemaVersion = schemaVersion
         self.density = density
@@ -246,6 +260,8 @@ public struct DisplaySettings: Codable, Hashable, Sendable {
         self.statusBackground = statusBackground
         self.gradientFromHex = gradientFromHex
         self.gradientToHex = gradientToHex
+        self.clickCopyFormat = clickCopyFormat
+        self.gmtPosition = gmtPosition
     }
 
     /// Defaults match "The Clock" feel: status label is plain HH:mm of the
@@ -290,6 +306,10 @@ extension DisplaySettings {
             ?? "#3B82F6"
         gradientToHex = try container.decodeIfPresent(String.self, forKey: .gradientToHex)
             ?? "#6366F1"
+        clickCopyFormat = try container.decodeIfPresent(CopyFormat.self, forKey: .clickCopyFormat)
+            ?? .iso
+        gmtPosition = try container.decodeIfPresent(GmtPosition.self, forKey: .gmtPosition)
+            ?? .underName
     }
 }
 

@@ -13,7 +13,11 @@ struct CityClockRow: View {
 
     var body: some View {
         Button {
-            copyFeedback.perform(.iso, date: store.now, timeZone: city.timeZone)
+            copyFeedback.perform(
+                store.settings.clickCopyFormat,
+                date: store.now,
+                timeZone: city.timeZone
+            )
         } label: {
             rowLayout
         }
@@ -50,6 +54,11 @@ struct CityClockRow: View {
         .contentShape(.rect)
     }
 
+    private var showsSecondary24h: Bool {
+        // A 24h secondary under an already-24h main time is pure noise.
+        store.settings.flags.showSecondary24h && store.settings.hourCycle == .h12
+    }
+
     private var leftColumn: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
@@ -60,12 +69,10 @@ struct CityClockRow: View {
                     LocalBadge()
                 }
             }
-            if store.settings.flags.showGMTOffset {
-                Text(ClockFormatter.gmtOffsetString(
-                    city.timeZone, at: store.now, extraSeconds: city.extraSeconds
-                ))
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
+            if showsGMTUnderName {
+                Text(gmtText)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
             }
             if store.settings.flags.showRelativeDay, !relativeDayKey.isEmpty {
                 L10n.text(relativeDayKey)
@@ -96,7 +103,12 @@ struct CityClockRow: View {
                 dstExtraSeconds: city.extraSeconds
             ))
             .font(.system(size: CGFloat(store.settings.rowFontSize), weight: .semibold).monospacedDigit())
-            if store.settings.flags.showSecondary24h {
+            if showsGMTUnderTime {
+                Text(gmtText)
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            if showsSecondary24h {
                 Text(ClockFormatter.secondary24hString(
                     store.now, timeZone: city.timeZone, dstExtraSeconds: city.extraSeconds
                 ))
@@ -109,6 +121,20 @@ struct CityClockRow: View {
                     .foregroundStyle(.tertiary)
             }
         }
+    }
+
+    private var showsGMTUnderName: Bool {
+        store.settings.flags.showGMTOffset && store.settings.gmtPosition == .underName
+    }
+
+    private var showsGMTUnderTime: Bool {
+        store.settings.flags.showGMTOffset && store.settings.gmtPosition == .underTime
+    }
+
+    private var gmtText: String {
+        ClockFormatter.gmtOffsetString(
+            city.timeZone, at: store.now, extraSeconds: city.extraSeconds
+        )
     }
 
     /// Compared against the primary city's calendar day.

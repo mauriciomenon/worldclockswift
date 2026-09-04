@@ -7,6 +7,8 @@ struct SettingsView: View {
     let store: ClockStore
 
     @State private var newZone: String = ""
+    @State private var zoneQuery: String = ""
+    @State private var showRestoreConfirmation = false
 
     private static let localSentinel = "__local__"
 
@@ -25,10 +27,23 @@ struct SettingsView: View {
     private var citiesTab: some View {
         Form {
             Section {
-                Picker(L10n.string("Time zone"), selection: $newZone) {
+                Picker(L10n.string("Time zone"), selection: zonePickerBinding) {
                     Text(L10n.string("Local system")).tag(Self.localSentinel)
                     ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
                         Text(Self.zoneDisplayName(identifier)).tag(identifier)
+                    }
+                }
+                TextField(L10n.string("Search time zone"), text: $zoneQuery)
+                    .textFieldStyle(.roundedBorder)
+                if !suggestions.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(suggestions, id: \.self) { identifier in
+                            Button(Self.zoneDisplayName(identifier)) {
+                                selectZone(identifier)
+                            }
+                            .buttonStyle(.bordered)
+                            .font(.system(size: 11))
+                        }
                     }
                 }
                 Button(L10n.string("Add")) { addSelected() }
@@ -43,10 +58,28 @@ struct SettingsView: View {
                 ForEach(store.cities.indices, id: \.self) { index in
                     cityRow(index)
                 }
+                HStack {
+                    Button(L10n.string("Sort by GMT offset")) {
+                        store.sortCitiesByOffset()
+                    }
+                    Spacer()
+                    Button(L10n.string("Restore defaults"), role: .destructive) {
+                        showRestoreConfirmation = true
+                    }
+                }
+                .confirmationDialog(
+                    L10n.string("Restore default cities?"),
+                    isPresented: $showRestoreConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(L10n.string("Restore"), role: .destructive) {
+                        store.restoreDefaultCities()
+                    }
+                }
             } header: {
                 L10n.text("Cities")
             } footer: {
-                L10n.text("Panel rows are sorted by GMT offset automatically.")
+                L10n.text("Rows appear in the order below; use the arrows to reorder.")
             }
 
             Section {
@@ -66,17 +99,21 @@ struct SettingsView: View {
     private func cityRow(_ index: Int) -> some View {
         let city = store.cities[index]
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                TextField(L10n.string("Name"), text: Binding(
+            HStack(spacing: 10) {
+                TextField(text: Binding(
                     get: { store.cities[index].label },
                     set: { store.renameCity(id: city.id, to: $0) }
-                ))
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 200)
-
-                if city.source.isLocal {
-                    LocalBadge()
+                )) {
+                    EmptyView()
                 }
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 170)
+
+                Toggle(L10n.string("DST +1h"), isOn: dstBinding(city))
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 11))
+                    .frame(width: 130, alignment: .leading)
+                    .help(L10n.string("Manual daylight saving: shifts this clock one hour."))
 
                 Spacer()
 
@@ -84,6 +121,7 @@ struct SettingsView: View {
                     store.moveCity(from: index, to: index - 1)
                 } label: {
                     Image(systemName: "chevron.up")
+                        .font(.system(size: 13, weight: .semibold))
                 }
                 .buttonStyle(.borderless)
                 .disabled(index == 0)
@@ -93,6 +131,7 @@ struct SettingsView: View {
                     store.moveCity(from: index, to: index + 2)
                 } label: {
                     Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
                 }
                 .buttonStyle(.borderless)
                 .disabled(index >= store.cities.count - 1)
@@ -102,24 +141,19 @@ struct SettingsView: View {
                     store.removeCity(id: city.id)
                 } label: {
                     Image(systemName: "trash")
+                        .font(.system(size: 12))
                 }
                 .buttonStyle(.borderless)
                 .disabled(store.cities.count <= 1)
+                .padding(.leading, 12)
                 .help(L10n.string("Remove"))
             }
 
-            HStack(spacing: 8) {
-                Text(zoneTitle(city))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .help(zoneTitle(city))
-                Spacer()
-                Toggle(L10n.string("DST +1h"), isOn: dstBinding(city))
-                    .toggleStyle(.checkbox)
-                    .font(.system(size: 11))
-                    .help(L10n.string("Manual daylight saving: shifts this clock one hour."))
-            }
+            Text(zoneTitle(city))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .help(zoneTitle(city))
         }
         .padding(.vertical, 2)
     }
@@ -190,6 +224,21 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 48, alignment: .trailing)
                 }
+                Toggle(L10n.string("Unix epoch"), isOn: flagBinding(\.showEpoch))
+                Toggle(
+                    L10n.string("24h secondary time"),
+                    isOn: flagBinding(\.showSecondary24h)
+                )
+                .disabled(store.settings.hourCycle == .h24)
+                Picker(L10n.string("GMT position"), selection: settingsBinding(\.gmtPosition)) {
+                    Text(L10n.string("Under name")).tag(GmtPosition.underName)
+                    Text(L10n.string("Under time")).tag(GmtPosition.underTime)
+                }
+                Picker(L10n.string("Click copies"), selection: settingsBinding(\.clickCopyFormat)) {
+                    Text(L10n.string("Copy ISO 8601")).tag(CopyFormat.iso)
+                    Text(L10n.string("Copy epoch unix")).tag(CopyFormat.epoch)
+                    Text(L10n.string("Copy HH:mm")).tag(CopyFormat.short)
+                }
             } header: {
                 L10n.text("Panel rows")
             }
@@ -206,8 +255,6 @@ struct SettingsView: View {
                 Toggle(L10n.string("Date"), isOn: flagBinding(\.showDate))
                 Toggle(L10n.string("GMT offset"), isOn: flagBinding(\.showGMTOffset))
                 Toggle(L10n.string("Relative day"), isOn: flagBinding(\.showRelativeDay))
-                Toggle(L10n.string("24h secondary time"), isOn: flagBinding(\.showSecondary24h))
-                Toggle(L10n.string("Unix epoch"), isOn: flagBinding(\.showEpoch))
             } header: {
                 L10n.text("Information")
             }
@@ -314,6 +361,33 @@ struct SettingsView: View {
 
     // MARK: - Actions
 
+    /// Predictive search: typing filters the IANA list; clicking a
+    /// suggestion selects it in both the text field and the picker.
+    private var suggestions: [String] {
+        let query = zoneQuery.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return [] }
+        return TimeZone.knownTimeZoneIdentifiers
+            .filter { identifier in
+                identifier.lowercased().contains(query.lowercased())
+                    || Self.zoneDisplayName(identifier).lowercased().contains(query.lowercased())
+            }
+            .sorted()
+            .prefix(5)
+            .map { $0 }
+    }
+
+    private var zonePickerBinding: Binding<String> {
+        Binding(
+            get: { newZone },
+            set: { selectZone($0) }
+        )
+    }
+
+    private func selectZone(_ identifier: String) {
+        newZone = identifier
+        zoneQuery = Self.zoneDisplayName(identifier)
+    }
+
     private func addSelected() {
         guard !newZone.isEmpty else { return }
         if newZone == Self.localSentinel {
@@ -323,6 +397,8 @@ struct SettingsView: View {
                 .split(separator: "/").last.map(String.init) ?? newZone
             store.addCity(CityClock(label: label, source: .zone(newZone)))
         }
+        newZone = ""
+        zoneQuery = ""
     }
 
     private var primaryBinding: Binding<UUID?> {

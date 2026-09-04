@@ -135,10 +135,9 @@ public enum ClockFormatter {
 
     // MARK: - Status label
 
-    /// Menubar label: additive parts in fixed order epoch | date | time.
-    /// With classic flags this is just "HH:mm" (or with seconds), which is
-    /// the requested default for the Sao Paulo primary city. The epoch is
-    /// absolute and therefore never shifted by the manual DST toggle.
+    /// Menubar label: date and time only (the Unix epoch is a panel-row
+    /// detail and must never widen the menubar). Manual DST shifts the wall
+    /// clock; with classic flags this is just "HH:mm" (or with seconds).
     public static func statusLabel(
         _ settings: DisplaySettings,
         date: Date,
@@ -146,9 +145,6 @@ public enum ClockFormatter {
         dstExtraSeconds: Int = 0
     ) -> String {
         var parts: [String] = []
-        if settings.flags.showEpoch {
-            parts.append(epochString(date))
-        }
         if settings.flags.showDate, settings.dateComponent != .none {
             parts.append(dateString(
                 date,

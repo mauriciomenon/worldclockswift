@@ -138,6 +138,21 @@ public final class ClockStore: NSObject {
         }
     }
 
+    /// Re-persists the list in live GMT-offset order (descending). The
+    /// panel always renders the stored order, so this is the "back to the
+    /// default order" action.
+    public func sortCitiesByOffset() {
+        cities = DefaultCities.sortedByOffset(cities, at: now)
+        save()
+    }
+
+    /// Discards all edits and brings back the factory list and primary city.
+    public func restoreDefaultCities() {
+        cities = DefaultCities.make()
+        primaryCityID = defaultPrimaryID()
+        save()
+    }
+
     public func setPrimaryCity(id: UUID?) {
         primaryCityID = id ?? defaultPrimaryID()
         save()

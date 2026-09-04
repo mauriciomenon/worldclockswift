@@ -1,29 +1,6 @@
 import SwiftUI
 import menuClockCore
 
-enum CopyFormat: String, CaseIterable {
-    case epoch
-    case iso
-    case short
-
-    var titleKey: String {
-        switch self {
-        case .epoch: return "Copy epoch unix"
-        case .iso: return "Copy ISO 8601"
-        case .short: return "Copy HH:mm"
-        }
-    }
-
-    func text(for date: Date, timeZone: TimeZone) -> String {
-        switch self {
-        case .epoch: return ClockFormatter.epochString(date)
-        case .iso: return ClockFormatter.iso8601String(date, timeZone: timeZone)
-        case .short: return ClockFormatter.timeString(
-            date, timeZone: timeZone, hourCycle: .h24, showSeconds: false)
-        }
-    }
-}
-
 /// Per-view copy feedback state. Holds the reset task so overlapping copies
 /// restart the one-second window instead of racing to hide the badge.
 @MainActor

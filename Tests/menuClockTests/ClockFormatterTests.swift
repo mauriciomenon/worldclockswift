@@ -230,17 +230,19 @@ struct StatusLabelTests {
         #expect(ClockFormatter.statusLabel(.standard, date: fixture, timeZone: zone) == "11:32")
     }
 
-    @Test func decoratedWithEpochDateAndSeconds() {
+    @Test func decoratedIgnoresEpochOnBar() {
+        // The Unix epoch is panel-only by design: the menubar label must
+        // never include it, even with the flag on.
         var settings = DisplaySettings(density: .decorated, flags: .decorated)
         settings.flags.showSeconds = true
-        #expect(ClockFormatter.statusLabel(settings, date: fixture, timeZone: zone) == "1788532325 2026-09-04 11:32:05")
+        #expect(ClockFormatter.statusLabel(settings, date: fixture, timeZone: zone) == "2026-09-04 11:32:05")
     }
 
     @Test func decoratedWithUSAOrder() {
         var settings = DisplaySettings(density: .decorated, flags: .decorated)
         settings.flags.showSeconds = true
         settings.dateOrder = .usa
-        #expect(ClockFormatter.statusLabel(settings, date: fixture, timeZone: zone) == "1788532325 09/04/2026 11:32:05")
+        #expect(ClockFormatter.statusLabel(settings, date: fixture, timeZone: zone) == "09/04/2026 11:32:05")
     }
 
     @Test func dateUSAOrder() {
@@ -332,5 +334,16 @@ struct ModelTests {
         let explicitOff = #"{"showAnalogClock":false}"#
         let off = try JSONDecoder().decode(ElementFlags.self, from: Data(explicitOff.utf8))
         #expect(!off.showAnalogClock)
+    }
+
+    @Test func newSettingsDefaultAndSurviveLenientDecode() throws {
+        let settings = try JSONDecoder().decode(DisplaySettings.self, from: Data("{}".utf8))
+        #expect(settings.clickCopyFormat == .iso)
+        #expect(settings.gmtPosition == .underName)
+
+        let json = #"{"clickCopyFormat":"epoch","gmtPosition":"underTime"}"#
+        let decoded = try JSONDecoder().decode(DisplaySettings.self, from: Data(json.utf8))
+        #expect(decoded.clickCopyFormat == .epoch)
+        #expect(decoded.gmtPosition == .underTime)
     }
 }

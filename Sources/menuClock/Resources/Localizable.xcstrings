@@ -9,6 +9,12 @@
             "value": "12h"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12h"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -20,6 +26,12 @@
     "24h": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24h"
+          }
+        },
+        "es-419": {
           "stringUnit": {
             "state": "translated",
             "value": "24h"
@@ -41,6 +53,12 @@
             "value": "24h secondary time"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora 24h secundaria"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -55,6 +73,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anadir"
           }
         },
         "pt-BR": {
@@ -73,6 +97,12 @@
             "value": "Add city"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anadir ciudad"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -87,6 +117,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Analog clock"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloj analogico"
           }
         },
         "pt-BR": {
@@ -105,6 +141,12 @@
             "value": "Blue-Indigo"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azul-Indigo"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -119,6 +161,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose an IANA time zone or the local system, then click Add."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una zona IANA o el sistema local y pulsa Anadir."
           }
         },
         "pt-BR": {
@@ -137,6 +185,12 @@
             "value": "Cities"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciudades"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -153,10 +207,38 @@
             "value": "Classic"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clasica"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Classica"
+          }
+        }
+      }
+    },
+    "Click copies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click copies"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al hacer clic se copia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique copia"
           }
         }
       }
@@ -167,6 +249,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copied"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
           }
         },
         "pt-BR": {
@@ -185,6 +273,12 @@
             "value": "Copy HH:mm"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar HH:mm"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -199,6 +293,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy ISO 8601"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar ISO 8601"
           }
         },
         "pt-BR": {
@@ -217,6 +317,12 @@
             "value": "Copy epoch unix"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar epoch unix"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -231,6 +337,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Custom"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado"
           }
         },
         "pt-BR": {
@@ -249,6 +361,12 @@
             "value": "Custom gradient"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradiente personalizado"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -263,6 +381,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DST +1h"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horario de verano +1h"
           }
         },
         "pt-BR": {
@@ -281,6 +405,12 @@
             "value": "Date"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -295,6 +425,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date and time"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha y hora"
           }
         },
         "pt-BR": {
@@ -313,6 +449,12 @@
             "value": "Date component"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Componente de fecha"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -327,6 +469,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date order"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden de fecha"
           }
         },
         "pt-BR": {
@@ -345,6 +493,12 @@
             "value": "Day"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -359,6 +513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Decorated"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decorado"
           }
         },
         "pt-BR": {
@@ -377,6 +537,12 @@
             "value": "Display"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visualizacion"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -388,6 +554,12 @@
     "EU-BR (04/09/2026)": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EU-BR (04/09/2026)"
+          }
+        },
+        "es-419": {
           "stringUnit": {
             "state": "translated",
             "value": "EU-BR (04/09/2026)"
@@ -409,6 +581,12 @@
             "value": "From"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -425,10 +603,38 @@
             "value": "GMT offset"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huso GMT"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Fuso GMT"
+          }
+        }
+      }
+    },
+    "GMT position": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GMT position"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posicion del GMT"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posicao do GMT"
           }
         }
       }
@@ -439,6 +645,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Green-Teal"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde-Azul"
           }
         },
         "pt-BR": {
@@ -457,6 +669,12 @@
             "value": "Hour cycle"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formato de hora"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -468,6 +686,12 @@
     "ISO (2026-09-04)": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISO (2026-09-04)"
+          }
+        },
+        "es-419": {
           "stringUnit": {
             "state": "translated",
             "value": "ISO (2026-09-04)"
@@ -489,6 +713,12 @@
             "value": "Information"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informacion"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -500,6 +730,12 @@
     "Local": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local"
+          }
+        },
+        "es-419": {
           "stringUnit": {
             "state": "translated",
             "value": "Local"
@@ -521,6 +757,12 @@
             "value": "Local system"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema local"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -535,6 +777,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Menubar background"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondo de la barra"
           }
         },
         "pt-BR": {
@@ -553,6 +801,12 @@
             "value": "Menubar shows"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La barra muestra"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -567,6 +821,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Month and day"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes y dia"
           }
         },
         "pt-BR": {
@@ -585,6 +845,12 @@
             "value": "Move down"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover abajo"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -599,6 +865,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move up"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover arriba"
           }
         },
         "pt-BR": {
@@ -617,6 +889,12 @@
             "value": "Name"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -631,6 +909,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
           }
         },
         "pt-BR": {
@@ -649,6 +933,12 @@
             "value": "Orange-Pink"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naranja-Rosa"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -665,26 +955,16 @@
             "value": "Panel rows"
           }
         },
-        "pt-BR": {
+        "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Linhas do painel"
-          }
-        }
-      }
-    },
-    "Panel rows are sorted by GMT offset automatically.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panel rows are sorted by GMT offset automatically."
+            "value": "Filas del panel"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As linhas do painel sao ordenadas por fuso GMT automaticamente."
+            "value": "Linhas do painel"
           }
         }
       }
@@ -695,6 +975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista previa"
           }
         },
         "pt-BR": {
@@ -713,6 +999,12 @@
             "value": "Primary city"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciudad principal"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -727,6 +1019,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quit"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir"
           }
         },
         "pt-BR": {
@@ -745,6 +1043,12 @@
             "value": "Relative day"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia relativo"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -761,10 +1065,126 @@
             "value": "Remove"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Remover"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar"
+          }
+        }
+      }
+    },
+    "Restore default cities?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default cities?"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar ciudades predeterminadas?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar cidades padrao?"
+          }
+        }
+      }
+    },
+    "Restore defaults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore defaults"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar valores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar padrao"
+          }
+        }
+      }
+    },
+    "Rows appear in the order below; use the arrows to reorder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows appear in the order below; use the arrows to reorder."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las filas aparecen en el orden de abajo; usa las flechas para reordenar."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As linhas aparecem na ordem abaixo; use as setas para reordenar."
+          }
+        }
+      }
+    },
+    "Search time zone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search time zone"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar zona horaria"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar fuso horario"
           }
         }
       }
@@ -775,6 +1195,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seconds"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundos"
           }
         },
         "pt-BR": {
@@ -793,6 +1219,12 @@
             "value": "Settings"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -801,9 +1233,37 @@
         }
       }
     },
+    "Sort by GMT offset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort by GMT offset"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar por huso GMT"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar por fuso GMT"
+          }
+        }
+      }
+    },
     "TLDR": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLDR"
+          }
+        },
+        "es-419": {
           "stringUnit": {
             "state": "translated",
             "value": "TLDR"
@@ -825,6 +1285,12 @@
             "value": "Time zone"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zona horaria"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -839,6 +1305,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "To"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta"
           }
         },
         "pt-BR": {
@@ -857,6 +1329,12 @@
             "value": "Today"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -871,6 +1349,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomorrow"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manana"
           }
         },
         "pt-BR": {
@@ -889,6 +1373,12 @@
             "value": "Transparent"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparente"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -905,10 +1395,60 @@
             "value": "US (09/04/2026)"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EEUU (09/04/2026)"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "EUA (09/04/2026)"
+          }
+        }
+      }
+    },
+    "Under name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under name"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajo el nombre"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sob o nome"
+          }
+        }
+      }
+    },
+    "Under time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under time"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajo la hora"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sob a hora"
           }
         }
       }
@@ -919,6 +1459,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unix epoch"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epoch unix"
           }
         },
         "pt-BR": {
@@ -937,6 +1483,12 @@
             "value": "Year, month and day"
           }
         },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ano, mes y dia"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -951,6 +1503,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yesterday"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayer"
           }
         },
         "pt-BR": {

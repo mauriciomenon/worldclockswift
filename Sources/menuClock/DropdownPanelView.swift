@@ -26,7 +26,36 @@ struct DropdownPanelView: View {
     }
 
     private var displayCities: [CityClock] {
-        DefaultCities.sortedByOffset(store.cities, at: store.now)
+        // The order curated in Settings is authoritative.
+        store.cities
+    }
+
+    private var footer: some View {
+        HStack {
+            Button {
+                NSApp.terminate(nil)
+            } label: {
+                Image(systemName: "power")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(L10n.string("Quit"))
+
+            Spacer()
+
+            Button {
+                onOpenSettings()
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(L10n.string("Settings"))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private var header: some View {
@@ -72,33 +101,5 @@ struct DropdownPanelView: View {
             timeZone: store.primaryTimeZone,
             feedback: headerCopyFeedback
         )
-    }
-
-    private var footer: some View {
-        HStack(spacing: 12) {
-            Button {
-                NSApp.terminate(nil)
-            } label: {
-                Image(systemName: "power")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help(L10n.string("Quit"))
-
-            Button {
-                onOpenSettings()
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help(L10n.string("Settings"))
-
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
     }
 }
