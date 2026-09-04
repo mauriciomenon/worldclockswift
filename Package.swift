@@ -14,7 +14,10 @@ let package = Package(
         .executableTarget(
             name: "menuClock",
             dependencies: ["menuClockCore"],
-            path: "Sources/menuClock"
+            path: "Sources/menuClock",
+            resources: [
+                .process("Resources"),
+            ]
         ),
         .testTarget(
             name: "menuClockTests",

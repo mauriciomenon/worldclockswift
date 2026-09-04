@@ -2,12 +2,21 @@ import AppKit
 import SwiftUI
 import menuClockCore
 
-/// AppKit shell: owns the status item, the dropdown popover and the
-/// settings window. The popover arrives in C4 and settings in C6.
+/// AppKit shell: owns the status item, the dropdown popover and (from C6)
+/// the settings window.
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate {
     let store: ClockStore
     private var statusItem: NSStatusItem?
+    private lazy var popover: NSPopover = {
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = NSHostingController(
+            rootView: DropdownPanelView(store: store)
+        )
+        return popover
+    }()
 
     init(store: ClockStore) {
         self.store = store
@@ -32,18 +41,33 @@ final class AppController: NSObject, NSApplicationDelegate {
         item.length = width
         statusItem = item
 
-        // Temporary escape hatch until the popover lands (C4).
-        let menu = NSMenu()
-        menu.addItem(NSMenuItem(
-            title: "Quit menuClock",
-            action: #selector(NSApplication.terminate(_:)),
-            keyEquivalent: "q"
-        ))
-        item.menu = menu
+        button.action = #selector(statusItemClicked)
+        button.target = self
+
+        // Debug hook: MENUCLOCK_DEBUG_OPEN=1 opens the panel right away
+        // (used by the visual verification loop).
+        if ProcessInfo.processInfo.environment["MENUCLOCK_DEBUG_OPEN"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.statusItemClicked()
+            }
+        }
+    }
+
+    @objc private func statusItemClicked() {
+        guard let button = statusItem?.button else { return }
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         store.shutdown()
+        if popover.isShown {
+            popover.performClose(nil)
+        }
         if let item = statusItem {
             NSStatusBar.system.removeStatusItem(item)
         }

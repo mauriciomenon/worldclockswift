@@ -1,0 +1,110 @@
+import SwiftUI
+import menuClockCore
+
+/// One world-clock row in the dropdown, laid out like the reference app:
+/// name + details on the left, analog face in the middle, digital times on
+/// the right. Visible details follow the density flags.
+struct CityClockRow: View {
+    let store: ClockStore
+    let city: CityClock
+
+    @State private var hovered = false
+
+    var body: some View {
+        // Fixed-width center column so every analog face lines up in one
+        // vertical rail regardless of how wide the text columns are.
+        HStack(spacing: 0) {
+            leftColumn
+                .frame(maxWidth: .infinity, alignment: .leading)
+            AnalogClockView(date: store.now, timeZone: city.timeZone)
+                .frame(width: 56)
+            rightColumn
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(hovered ? Color.primary.opacity(0.06) : Color.clear)
+        .contentShape(.rect)
+        .onHover { hovered = $0 }
+    }
+
+    private var leftColumn: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                Text(city.label)
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
+                if city.source.isLocal {
+                    LocalBadge()
+                }
+            }
+            if store.settings.flags.showGMTOffset {
+                Text(ClockFormatter.gmtOffsetString(city.timeZone, at: store.now))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+            if store.settings.flags.showRelativeDay, !relativeDayKey.isEmpty {
+                L10n.text(relativeDayKey)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var rightColumn: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            if store.settings.flags.showDate, store.settings.dateComponent != .none {
+                Text(ClockFormatter.dateString(
+                    store.now,
+                    timeZone: city.timeZone,
+                    component: store.settings.dateComponent,
+                    order: store.settings.dateOrder
+                ))
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.secondary)
+            }
+            Text(ClockFormatter.timeString(
+                store.now,
+                timeZone: city.timeZone,
+                hourCycle: store.settings.hourCycle,
+                showSeconds: store.settings.flags.showSeconds
+            ))
+            .font(.system(size: 17, weight: .semibold).monospacedDigit())
+            if store.settings.flags.showSecondary24h {
+                Text(ClockFormatter.secondary24hString(store.now, timeZone: city.timeZone))
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            if store.settings.flags.showEpoch {
+                Text(ClockFormatter.epochString(store.now))
+                    .font(.system(size: 9).monospacedDigit())
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    /// Compared against the primary city's calendar day.
+    private var relativeDayKey: String {
+        let offset = ClockFormatter.dayOffset(
+            from: store.now, in: city.timeZone,
+            to: store.now, in: store.primaryTimeZone
+        )
+        switch offset {
+        case 0: return "Today"
+        case 1: return "Tomorrow"
+        case -1: return "Yesterday"
+        default: return ""
+        }
+    }
+}
+
+struct LocalBadge: View {
+    var body: some View {
+        L10n.text("Local")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(Color.secondary.opacity(0.2), in: Capsule())
+    }
+}
