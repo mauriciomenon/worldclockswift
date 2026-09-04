@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Swift Testing macros ship with Xcode, not with CommandLineTools.
+if [[ -z "${DEVELOPER_DIR:-}" && -d "/Applications/Xcode-beta.app/Contents/Developer" ]]; then
+  export DEVELOPER_DIR="/Applications/Xcode-beta.app/Contents/Developer"
+fi
+
 CONF=${1:-release}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -109,13 +114,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-build_product_path() {
-  local name="$1"
-  local arch="$2"
-  case "$arch" in
-    arm64|x86_64) echo ".build/${arch}-apple-macosx/$CONF/$name" ;;
-    *) echo ".build/$CONF/$name" ;;
-  esac
+# Resolve the real product dir from the toolchain (layout varies across
+# SwiftPM versions; --show-bin-path is the stable interface).
+bin_dir_for_arch() {
+  local arch="$1"
+  swift build -c "$CONF" --arch "$arch" --show-bin-path
 }
 
 verify_binary_arches() {
@@ -144,7 +147,7 @@ install_binary() {
   local binaries=()
   for arch in "${ARCH_LIST[@]}"; do
     local src
-    src=$(build_product_path "$name" "$arch")
+    src="$(bin_dir_for_arch "$arch")/$name"
     if [[ ! -f "$src" ]]; then
       echo "ERROR: Missing ${name} build for ${arch} at ${src}" >&2
       exit 1
@@ -169,7 +172,7 @@ if [[ -d "$APP_RESOURCES_DIR" ]]; then
 fi
 
 # SwiftPM resource bundles are emitted next to the built binary.
-PREFERRED_BUILD_DIR="$(dirname "$(build_product_path "$APP_NAME" "${ARCH_LIST[0]}")")"
+PREFERRED_BUILD_DIR="$(bin_dir_for_arch "${ARCH_LIST[0]}")"
 shopt -s nullglob
 SWIFTPM_BUNDLES=("${PREFERRED_BUILD_DIR}/"*.bundle)
 shopt -u nullglob
@@ -180,7 +183,7 @@ if [[ ${#SWIFTPM_BUNDLES[@]} -gt 0 ]]; then
 fi
 
 # Embed frameworks if any exist in the build folder.
-FRAMEWORK_DIRS=(".build/$CONF" ".build/${ARCH_LIST[0]}-apple-macosx/$CONF")
+FRAMEWORK_DIRS=(".build/$CONF" "$(bin_dir_for_arch "${ARCH_LIST[0]}")")
 for dir in "${FRAMEWORK_DIRS[@]}"; do
   if compgen -G "${dir}/*.framework" >/dev/null; then
     cp -R "${dir}/"*.framework "$APP/Contents/Frameworks/"

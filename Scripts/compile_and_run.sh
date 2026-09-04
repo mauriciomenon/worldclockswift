@@ -2,6 +2,11 @@
 # Kill running instances, package, relaunch, verify.
 set -euo pipefail
 
+# Swift Testing macros ship with Xcode, not with CommandLineTools.
+if [[ -z "${DEVELOPER_DIR:-}" && -d "/Applications/Xcode-beta.app/Contents/Developer" ]]; then
+  export DEVELOPER_DIR="/Applications/Xcode-beta.app/Contents/Developer"
+fi
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME=${APP_NAME:-menuClock}
 APP_BUNDLE="${ROOT_DIR}/${APP_NAME}.app"
