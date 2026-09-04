@@ -32,11 +32,19 @@ struct SettingsView: View {
                 GroupBox {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
-                            TextField(text: $zoneQuery, prompt: Text("Search")) {
-                                EmptyView()
+                            ZStack(alignment: .leading) {
+                                if zoneQuery.isEmpty {
+                                    Text("Search")
+                                        .foregroundStyle(.secondary)
+                                        .allowsHitTesting(false)
+                                }
+                                TextField(text: $zoneQuery) {
+                                    EmptyView()
+                                }
+                                .textFieldStyle(.plain)
+                                .multilineTextAlignment(.leading)
                             }
                             .roundedField()
-                            .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity)
 
                             Picker("", selection: zonePickerBinding) {
@@ -48,6 +56,9 @@ struct SettingsView: View {
                             .labelsHidden()
                             .pickerStyle(.menu)
                             .frame(width: 200)
+
+                            Button(L10n.string("Add")) { addSelected() }
+                                .disabled(newZone.isEmpty)
                         }
 
                         if !suggestions.isEmpty {
@@ -61,9 +72,6 @@ struct SettingsView: View {
                                 }
                             }
                         }
-
-                        Button(L10n.string("Add")) { addSelected() }
-                            .disabled(newZone.isEmpty)
 
                         Text(L10n.string("Choose an IANA time zone or the local system, then click Add."))
                             .font(.system(size: 11))
