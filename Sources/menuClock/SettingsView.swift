@@ -19,106 +19,128 @@ struct SettingsView: View {
             displayTab
                 .tabItem { L10n.text("Display") }
         }
-        .frame(width: 560, height: 500)
+        .frame(width: 600, height: 500)
     }
 
     // MARK: - Cities tab
 
     private var citiesTab: some View {
-        Form {
-            Section {
-                HStack(spacing: 8) {
-                    TextField("Search", text: $zoneQuery)
-                        .textFieldStyle(.roundedBorder)
-                        .multilineTextAlignment(.leading)
-                    Picker("", selection: zonePickerBinding) {
-                        Text(L10n.string("Local system")).tag(Self.localSentinel)
-                        ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
-                            Text(Self.zoneDisplayName(identifier)).tag(identifier)
+        // Deliberately not a Form: macOS grouped Forms auto-size and center
+        // descendant text fields, which fights the fixed columns below.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            TextField(text: $zoneQuery, prompt: Text("Search")) {
+                                EmptyView()
+                            }
+                            .roundedField()
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity)
+
+                            Picker("", selection: zonePickerBinding) {
+                                Text(L10n.string("Local system")).tag(Self.localSentinel)
+                                ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
+                                    Text(Self.zoneDisplayName(identifier)).tag(identifier)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(width: 200)
+                        }
+
+                        if !suggestions.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(suggestions, id: \.self) { identifier in
+                                    Button(Self.zoneDisplayName(identifier)) {
+                                        selectZone(identifier)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .font(.system(size: 11))
+                                }
+                            }
+                        }
+
+                        Button(L10n.string("Add")) { addSelected() }
+                            .disabled(newZone.isEmpty)
+
+                        Text(L10n.string("Choose an IANA time zone or the local system, then click Add."))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                } label: {
+                    L10n.text("Add city").font(.system(size: 13, weight: .semibold))
+                }
+
+                GroupBox {
+                    VStack(spacing: 0) {
+                        ForEach(store.cities.indices, id: \.self) { index in
+                            cityRow(index)
+                            if index < store.cities.count - 1 {
+                                Divider()
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+
+                    HStack {
+                        Button(L10n.string("Sort by GMT offset")) {
+                            store.sortCitiesByOffset()
+                        }
+                        Spacer()
+                        Button(L10n.string("Restore defaults"), role: .destructive) {
+                            showRestoreConfirmation = true
+                        }
+                    }
+                    .padding(.top, 10)
+                    .confirmationDialog(
+                        L10n.string("Restore default cities?"),
+                        isPresented: $showRestoreConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button(L10n.string("Restore"), role: .destructive) {
+                            store.restoreDefaultCities()
+                        }
+                    }
+                } label: {
+                    L10n.text("Cities").font(.system(size: 13, weight: .semibold))
+                }
+
+                GroupBox {
+                    Picker(L10n.string("Menubar shows"), selection: primaryBinding) {
+                        ForEach(store.cities) { city in
+                            Text(city.label).tag(Optional(city.id))
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 190)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    L10n.text("Primary city").font(.system(size: 13, weight: .semibold))
                 }
-                if !suggestions.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(suggestions, id: \.self) { identifier in
-                            Button(Self.zoneDisplayName(identifier)) {
-                                selectZone(identifier)
-                            }
-                            .buttonStyle(.bordered)
-                            .font(.system(size: 11))
-                        }
-                    }
-                }
-                Button(L10n.string("Add")) { addSelected() }
-                    .disabled(newZone.isEmpty)
-            } header: {
-                L10n.text("Add city")
-            } footer: {
-                L10n.text("Choose an IANA time zone or the local system, then click Add.")
             }
-
-            Section {
-                ForEach(store.cities.indices, id: \.self) { index in
-                    cityRow(index)
-                }
-                HStack {
-                    Button(L10n.string("Sort by GMT offset")) {
-                        store.sortCitiesByOffset()
-                    }
-                    Spacer()
-                    Button(L10n.string("Restore defaults"), role: .destructive) {
-                        showRestoreConfirmation = true
-                    }
-                }
-                .confirmationDialog(
-                    L10n.string("Restore default cities?"),
-                    isPresented: $showRestoreConfirmation,
-                    titleVisibility: .visible
-                ) {
-                    Button(L10n.string("Restore"), role: .destructive) {
-                        store.restoreDefaultCities()
-                    }
-                }
-            } header: {
-                L10n.text("Cities")
-            } footer: {
-                L10n.text("Rows appear in the order below; use the arrows to reorder.")
-            }
-
-            Section {
-                Picker(L10n.string("Menubar shows"), selection: primaryBinding) {
-                    ForEach(store.cities) { city in
-                        Text(city.label).tag(Optional(city.id))
-                    }
-                }
-            } header: {
-                L10n.text("Primary city")
-            }
+            .padding(16)
         }
-        .formStyle(.grouped)
     }
 
     @ViewBuilder
     private func cityRow(_ index: Int) -> some View {
         let city = store.cities[index]
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             TextField(text: Binding(
                 get: { store.cities[index].label },
                 set: { store.renameCity(id: city.id, to: $0) }
             )) {
                 EmptyView()
             }
-            .textFieldStyle(.roundedBorder)
+            .roundedField()
             .multilineTextAlignment(.leading)
-            .frame(width: 130)
+            .frame(width: 140)
 
             Toggle(L10n.string("DST +1h"), isOn: dstBinding(city))
                 .toggleStyle(.checkbox)
                 .font(.system(size: 11))
-                .frame(width: 92, alignment: .leading)
+                .frame(width: 100, alignment: .leading)
                 .help(L10n.string("Manual daylight saving: shifts this clock one hour."))
 
             Text(zoneTitle(city))
@@ -154,7 +176,7 @@ struct SettingsView: View {
             .padding(.leading, 10)
             .help(L10n.string("Remove"))
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
     }
 
     private func reorderButton(
@@ -372,8 +394,6 @@ struct SettingsView: View {
         )
     }
 
-    // MARK: - Actions
-
     /// Predictive search: typing filters the IANA list; clicking a
     /// suggestion selects it in both the text field and the picker.
     private var suggestions: [String] {
@@ -439,5 +459,31 @@ struct SettingsView: View {
         case .local: return L10n.string("Local system")
         case .zone(let identifier): return Self.zoneDisplayName(identifier)
         }
+    }
+}
+
+// MARK: - Field styling
+
+extension View {
+    func roundedField() -> some View { modifier(RoundedField()) }
+}
+
+/// Plain-style field with its own border: macOS 26+ grouped Forms center
+/// field content, and plain text stays leading-aligned inside a custom
+/// background.
+private struct RoundedField: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5)
+                            .strokeBorder(Color.secondary.opacity(0.35))
+                    )
+            )
     }
 }
