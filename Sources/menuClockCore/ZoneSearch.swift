@@ -17,7 +17,7 @@ public struct ZoneSearchHit: Hashable, Sendable {
 /// prefix beats contains; ties break alphabetically by identifier.
 public enum ZoneSearch {
     /// Folds case, diacritics and identifier separators for comparison.
-    static func fold(_ string: String) -> String {
+    public static func fold(_ string: String) -> String {
         string.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
             .replacingOccurrences(of: "_", with: " ")
             .trimmingCharacters(in: .whitespaces)

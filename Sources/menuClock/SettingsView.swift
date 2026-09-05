@@ -424,39 +424,45 @@ struct SettingsView: View {
 
     // MARK: - Actions
 
-    /// Offline hits first (ranked, instant). Online hits arrive later via
-    /// `refreshOnlineHits` and never duplicate an offline hit or a city
-    /// already on the list. Failure mode: silently offline.
+    /// Offline hits first (ranked, instant). A hit is only suppressed when
+    /// the list already has a city with the SAME zone AND the same label —
+    /// different cities may share a time zone (Curitiba x Sao Paulo).
     private var offlineSuggestions: [ZoneSearchHit] {
-        ZoneSearch.search(zoneQuery).filter { !ownedZoneIdentifiers.contains($0.identifier) }
+        ZoneSearch.search(zoneQuery).filter { hit in
+            !isOwned(identifier: hit.identifier, label: hit.matchedName)
+        }
     }
 
-    private var ownedZoneIdentifiers: Set<String> {
-        Set(store.cities.compactMap { city in
-            if case .zone(let identifier) = city.source { return identifier }
-            return nil
-        })
+    private func isOwned(identifier: String, label: String) -> Bool {
+        let folded = ZoneSearch.fold(label)
+        return store.cities.contains { city in
+            guard case .zone(let owned) = city.source, owned == identifier else { return false }
+            return ZoneSearch.fold(city.label) == folded
+        }
     }
 
     private func refreshOnlineHits() async {
-        onlineHits = []
         let query = zoneQuery.trimmingCharacters(in: .whitespaces)
-        guard query.count >= 3 else { return }
+        guard query.count >= 3 else {
+            onlineHits = []
+            return
+        }
 
         do {
-            try await Task.sleep(for: .milliseconds(350))
+            // Debounce; stale results stay visible until the fresh ones
+            // replace them, so nothing flickers while typing.
+            try await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             let hits = try await OnlineZoneSearchService.shared.search(query, language: interfaceLanguageCode())
             guard !Task.isCancelled else { return }
             let offline = Set(ZoneSearch.search(query, limit: 50).map(\.identifier))
-            onlineHits = hits.filter {
-                !offline.contains($0.timezone) && !ownedZoneIdentifiers.contains($0.timezone)
+            onlineHits = hits.filter { hit in
+                !offline.contains(hit.timezone) && !isOwned(identifier: hit.timezone, label: hit.name)
             }
         } catch is CancellationError {
             // Query changed; the newer task owns the results now.
         } catch {
-            // No network, timeout, bad payload: stay offline, say nothing.
-            onlineHits = []
+            // No network, timeout, bad payload: keep what is on screen.
         }
     }
 
