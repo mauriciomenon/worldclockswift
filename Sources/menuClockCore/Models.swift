@@ -18,6 +18,12 @@ public enum ZoneSource: Codable, Hashable, Sendable {
             if let zone = TimeZone(identifier: identifier) {
                 return zone
             }
+            // tzdata pruning (America/Curitiba etc.): use the canonical host
+            // zone that carries this clock before giving up.
+            if let fallback = OnlineZoneSearchService.prunedZoneFallbacks[identifier],
+               let zone = TimeZone(identifier: fallback) {
+                return zone
+            }
             // A world clock showing local time under the wrong label is the
             // worst possible silent failure: log it, but only once per
             // identifier (this computed property runs every render).

@@ -54,6 +54,22 @@ struct ZoneSearchTests {
         #expect(ZoneSearch.search("").isEmpty)
     }
 
+    @Test func prunedZoneAliasesResolveToCanonicalHosts() {
+        // Apple's tzdata pruned these identifiers; the aliases must land on
+        // the zones that carry their clocks, with the city name kept.
+        #expect(ZoneSearch.search("munich").first?.identifier == "Europe/Berlin")
+        #expect(ZoneSearch.search("munich").first?.matchedName == "Munich")
+        #expect(ZoneSearch.search("frankfurt").first?.identifier == "Europe/Berlin")
+        #expect(ZoneSearch.search("guangzhou").first?.identifier == "Asia/Shanghai")
+        #expect(ZoneSearch.search("edinburgh").first?.identifier == "Europe/London")
+        #expect(ZoneSearch.search("brasilia").first?.identifier == "America/Sao_Paulo")
+        #expect(ZoneSearch.search("brasilia").first?.matchedName == "Brasilia")
+        #expect(ZoneSearch.search("salvador").first?.identifier == "America/Bahia")
+        #expect(ZoneSearch.search("salvador").first?.matchedName == "Salvador")
+        #expect(ZoneSearch.search("macapa").first?.identifier == "America/Belem")
+        #expect(ZoneSearch.search("wellington").first?.identifier == "Pacific/Auckland")
+    }
+
     @Test func limitRespected() {
         #expect(ZoneSearch.search("a", limit: 3).count <= 3)
     }

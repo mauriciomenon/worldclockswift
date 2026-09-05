@@ -17,7 +17,7 @@ struct StatusLabelView: View {
     var body: some View {
         Text(store.statusLabel)
             .font(.system(size: CGFloat(store.settings.statusFontSize)).monospacedDigit())
-            .foregroundStyle(usesGradient ? Color.white : Color.primary)
+            .foregroundStyle(textColor)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 6)
@@ -34,6 +34,20 @@ struct StatusLabelView: View {
 
     private var usesGradient: Bool {
         store.settings.statusBackground != .transparent
+    }
+
+    /// White over dark gradients; over a light custom gradient the label
+    /// switches to the system text color so it stays readable.
+    private var textColor: Color {
+        guard usesGradient else { return .primary }
+        if case .gradientCustom = store.settings.statusBackground {
+            let midpoint = (Color(hex: store.settings.gradientFromHex).luminance
+                + Color(hex: store.settings.gradientToHex).luminance) / 2
+            if midpoint > 0.55 {
+                return .primary
+            }
+        }
+        return .white
     }
 
     @ViewBuilder

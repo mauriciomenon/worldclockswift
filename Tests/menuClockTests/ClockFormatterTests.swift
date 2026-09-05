@@ -69,6 +69,31 @@ struct TimeFormattingTests {
         #expect(ClockFormatter.secondary24hString(fixture, timeZone: TimeZone(identifier: shanghai)!) == "22:32")
     }
 
+    @Test func manualDSTAtSpringForwardUsesFixedOffset() {
+        // Codex trace: NY, 2026-03-08T06:30Z (base 01:30 EST). A manual +1h
+        // must read 02:30, not 03:30 (the date-shift implementation jumped
+        // two hours because the zone offset changed inside the window).
+        let springForward = date(2026, 3, 8, 6, 30, in: utc)
+        #expect(ClockFormatter.timeString(
+            springForward, timeZone: TimeZone(identifier: newYork)!,
+            hourCycle: .h24, showSeconds: false, dstExtraSeconds: 3600
+        ) == "02:30")
+        // Wall clock and GMT label move together (base -5 + 1h = -4).
+        #expect(ClockFormatter.gmtOffsetString(
+            TimeZone(identifier: newYork)!, at: springForward, extraSeconds: 3600
+        ) == "GMT-4")
+    }
+
+    @Test func manualDSTAtFallBackUsesFixedOffset() {
+        // Codex trace: NY, 2026-11-01T05:30Z (base 01:30 EDT). A manual +1h
+        // must read 02:30, not vanish back to 01:30.
+        let fallBack = date(2026, 11, 1, 5, 30, in: utc)
+        #expect(ClockFormatter.timeString(
+            fallBack, timeZone: TimeZone(identifier: newYork)!,
+            hourCycle: .h24, showSeconds: false, dstExtraSeconds: 3600
+        ) == "02:30")
+    }
+
     @Test func manualDSTShiftsTimeAndOffset() {
         let zone = TimeZone(identifier: sp)!
         // Sao Paulo 11:32 with the manual DST toggle on reads 12:32, GMT-2.

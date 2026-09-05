@@ -58,9 +58,10 @@ public final class ClockStore: NSObject {
     public func startClock() {
         guard timer == nil else { return }
         now = Date()
-        // Align to the wall second so the displayed seconds flip on time.
+        // First tick at the NEXT wall-second boundary (never one past it):
+        // ceil(now) fires in <=1s and renders the current second's tail.
         let nextSecond = Date(
-            timeIntervalSince1970: (Date().timeIntervalSince1970 + 1).rounded(.up)
+            timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.up)
         )
         let newTimer = Timer(
             fireAt: nextSecond,

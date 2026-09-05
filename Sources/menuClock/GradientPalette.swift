@@ -40,4 +40,12 @@ extension Color {
             Int(round(nsColor.blueComponent * 255))
         )
     }
+
+    /// Perceived brightness (Rec. 601), 0 = black, 1 = white.
+    var luminance: Double {
+        guard let nsColor = NSColor(self).usingColorSpace(.sRGB) else { return 0 }
+        return 0.299 * Double(nsColor.redComponent)
+            + 0.587 * Double(nsColor.greenComponent)
+            + 0.114 * Double(nsColor.blueComponent)
+    }
 }

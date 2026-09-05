@@ -558,7 +558,11 @@ struct SettingsView: View {
     private func selectZone(_ identifier: String, preferredLabel: String? = nil) {
         newZone = identifier
         selectedLabel = preferredLabel
-        zoneQuery = preferredLabel ?? Self.zoneDisplayName(identifier)
+        if identifier == Self.localSentinel {
+            zoneQuery = ""
+        } else {
+            zoneQuery = preferredLabel ?? Self.zoneDisplayName(identifier)
+        }
     }
 
     private func addSelected() {

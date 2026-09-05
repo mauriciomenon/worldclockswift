@@ -12,8 +12,9 @@ public enum ClockFormatter {
     // MARK: - Time
 
     /// "HH:mm", "HH:mm:ss", "h:mm AM" or "h:mm:ss AM" depending on settings.
-    /// `dstExtraSeconds` implements the manual DST toggle: the wall clock
-    /// shifts by the given amount on top of the zone.
+    /// `dstExtraSeconds` implements the manual DST toggle: the wall clock is
+    /// rendered in a fixed offset of (zone + extra), so a manual +1h is
+    /// exactly +1h even across the zone's own DST transitions.
     public static func timeString(
         _ date: Date,
         timeZone: TimeZone,
@@ -29,8 +30,8 @@ public enum ClockFormatter {
         case (.h12, true): format = "h:mm:ss a"
         }
         return string(
-            date.addingTimeInterval(TimeInterval(dstExtraSeconds)),
-            timeZone: timeZone,
+            date,
+            timeZone: effectiveZone(timeZone, at: date, extraSeconds: dstExtraSeconds),
             format: format
         )
     }
@@ -42,8 +43,8 @@ public enum ClockFormatter {
         dstExtraSeconds: Int = 0
     ) -> String {
         string(
-            date.addingTimeInterval(TimeInterval(dstExtraSeconds)),
-            timeZone: timeZone,
+            date,
+            timeZone: effectiveZone(timeZone, at: date, extraSeconds: dstExtraSeconds),
             format: "HH:mm"
         )
     }
@@ -58,17 +59,17 @@ public enum ClockFormatter {
         order: DateOrder,
         dstExtraSeconds: Int = 0
     ) -> String {
-        let shifted = date.addingTimeInterval(TimeInterval(dstExtraSeconds))
+        let zone = effectiveZone(timeZone, at: date, extraSeconds: dstExtraSeconds)
         let separator = order == .iso ? "-" : "/"
         switch component {
         case .none:
             return ""
         case .day:
-            return string(shifted, timeZone: timeZone, format: "dd")
+            return string(date, timeZone: zone, format: "dd")
         case .monthDay:
             // ISO and US lead with the month; EU/BR leads with the day.
             let format = order == .europeBrazil ? "dd\(separator)MM" : "MM\(separator)dd"
-            return string(shifted, timeZone: timeZone, format: format)
+            return string(date, timeZone: zone, format: format)
         case .yearMonthDay:
             let format: String
             switch order {
@@ -76,7 +77,7 @@ public enum ClockFormatter {
             case .usa: format = "MM\(separator)dd\(separator)yyyy"
             case .europeBrazil: format = "dd\(separator)MM\(separator)yyyy"
             }
-            return string(shifted, timeZone: timeZone, format: format)
+            return string(date, timeZone: zone, format: format)
         }
     }
 
@@ -113,15 +114,16 @@ public enum ClockFormatter {
         fromExtraSeconds: Int = 0,
         toExtraSeconds: Int = 0
     ) -> Int {
-        dayNumber(date.addingTimeInterval(TimeInterval(fromExtraSeconds)), in: zone)
-            - dayNumber(reference.addingTimeInterval(TimeInterval(toExtraSeconds)), in: referenceZone)
+        dayNumber(date, in: zone, extraSeconds: fromExtraSeconds)
+            - dayNumber(reference, in: referenceZone, extraSeconds: toExtraSeconds)
     }
 
     /// Local calendar-day number: wall-clock seconds since the epoch
-    /// floored to whole days. DST-safe because the offset is taken at the
-    /// exact instant, and correct for :30/:45 zones.
-    private static func dayNumber(_ date: Date, in zone: TimeZone) -> Int {
-        let localSeconds = date.timeIntervalSince1970 + Double(zone.secondsFromGMT(for: date))
+    /// floored to whole days. The manual DST extra joins the zone's own
+    /// offset (fixed-offset semantics, same as the rendered GMT label).
+    private static func dayNumber(_ date: Date, in zone: TimeZone, extraSeconds: Int = 0) -> Int {
+        let localSeconds = date.timeIntervalSince1970
+            + Double(zone.secondsFromGMT(for: date) + extraSeconds)
         return Int(floor(localSeconds / 86400.0))
     }
 
@@ -168,6 +170,17 @@ public enum ClockFormatter {
     }
 
     // MARK: - Private
+
+    /// A copy of `zone` pinned to its offset at `date` plus the manual DST
+    /// shift. Fixed-offset semantics: a manual +1h is exactly +1h on the
+    /// wall clock and moves in lockstep with the GMT label, immune to the
+    /// zone's own transitions inside the shifted window.
+    private static func effectiveZone(
+        _ zone: TimeZone, at date: Date, extraSeconds: Int
+    ) -> TimeZone {
+        guard extraSeconds != 0 else { return zone }
+        return TimeZone(secondsFromGMT: zone.secondsFromGMT(for: date) + extraSeconds) ?? zone
+    }
 
     private static func string(_ date: Date, timeZone: TimeZone, format: String) -> String {
         let formatter = DateFormatter()
