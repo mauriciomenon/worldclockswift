@@ -8,7 +8,9 @@ struct SettingsView: View {
 
     @State private var newZone: String = ""
     @State private var zoneQuery: String = ""
+    @State private var selectedLabel: String?
     @State private var showRestoreConfirmation = false
+    @State private var onlineHits: [GeoSearchHit] = []
 
     private static let localSentinel = "__local__"
     /// Picker-only row: shows "Select" as an instruction, never a choice.
@@ -54,9 +56,9 @@ struct SettingsView: View {
                                     .tag(Self.selectSentinel)
                                     .foregroundStyle(.secondary)
                                     .disabled(true)
-                                Text(L10n.string("Local system")).tag(Self.localSentinel)
+                                Text(pickerLabel(Self.localSentinel)).tag(Self.localSentinel)
                                 ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { identifier in
-                                    Text(Self.zoneDisplayName(identifier)).tag(identifier)
+                                    Text(pickerLabel(identifier)).tag(identifier)
                                 }
                             }
                             .labelsHidden()
@@ -67,21 +69,33 @@ struct SettingsView: View {
                                 .disabled(newZone.isEmpty)
                         }
 
-                        if !suggestions.isEmpty {
-                            HStack(spacing: 6) {
-                                ForEach(suggestions, id: \.self) { identifier in
-                                    Button(Self.zoneDisplayName(identifier)) {
-                                        selectZone(identifier)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .font(.system(size: 11))
+                        if !offlineSuggestions.isEmpty || !onlineHits.isEmpty {
+                            VStack(alignment: .leading, spacing: 2) {
+                                ForEach(offlineSuggestions, id: \.identifier) { hit in
+                                    suggestionRow(action: {
+                                        selectZone(hit.identifier, preferredLabel: hit.matchedName)
+                                    }, label: {
+                                        offlineSuggestionLabel(hit)
+                                    })
+                                }
+                                ForEach(onlineHits, id: \.self) { hit in
+                                    suggestionRow(action: {
+                                        addOnlineHit(hit)
+                                    }, label: {
+                                        onlineSuggestionLabel(hit)
+                                    })
                                 }
                             }
+                            .padding(6)
+                            .background(suggestionPanelBackground)
                         }
 
                         Text(L10n.string("Choose an IANA time zone or the local system, then click Add."))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
+                    }
+                    .task(id: zoneQuery) {
+                        await refreshOnlineHits()
                     }
                 } label: {
                     L10n.text("Add city").font(.system(size: 13, weight: .semibold))
@@ -408,19 +422,119 @@ struct SettingsView: View {
         )
     }
 
-    /// Predictive search: typing filters the IANA list; clicking a
-    /// suggestion selects it in both the text field and the picker.
-    private var suggestions: [String] {
+    // MARK: - Actions
+
+    /// Offline hits first (ranked, instant). Online hits arrive later via
+    /// `refreshOnlineHits` and never duplicate an offline hit or a city
+    /// already on the list. Failure mode: silently offline.
+    private var offlineSuggestions: [ZoneSearchHit] {
+        ZoneSearch.search(zoneQuery).filter { !ownedZoneIdentifiers.contains($0.identifier) }
+    }
+
+    private var ownedZoneIdentifiers: Set<String> {
+        Set(store.cities.compactMap { city in
+            if case .zone(let identifier) = city.source { return identifier }
+            return nil
+        })
+    }
+
+    private func refreshOnlineHits() async {
+        onlineHits = []
         let query = zoneQuery.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return [] }
-        return TimeZone.knownTimeZoneIdentifiers
-            .filter { identifier in
-                identifier.lowercased().contains(query.lowercased())
-                    || Self.zoneDisplayName(identifier).lowercased().contains(query.lowercased())
+        guard query.count >= 3 else { return }
+
+        do {
+            try await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            let hits = try await OnlineZoneSearchService.shared.search(query, language: interfaceLanguageCode())
+            guard !Task.isCancelled else { return }
+            let offline = Set(ZoneSearch.search(query, limit: 50).map(\.identifier))
+            onlineHits = hits.filter {
+                !offline.contains($0.timezone) && !ownedZoneIdentifiers.contains($0.timezone)
             }
-            .sorted()
-            .prefix(5)
-            .map { $0 }
+        } catch is CancellationError {
+            // Query changed; the newer task owns the results now.
+        } catch {
+            // No network, timeout, bad payload: stay offline, say nothing.
+            onlineHits = []
+        }
+    }
+
+    private func addOnlineHit(_ hit: GeoSearchHit) {
+        store.addCity(CityClock(label: hit.name, source: .zone(hit.timezone)))
+        onlineHits.removeAll { $0 == hit }
+        newZone = ""
+        zoneQuery = ""
+    }
+
+    private func offlineSuggestionLabel(_ hit: ZoneSearchHit) -> some View {
+        HStack(spacing: 4) {
+            Text(Self.zoneDisplayName(hit.identifier))
+            Spacer()
+            gmtBadge(hit.identifier)
+        }
+    }
+
+    private func onlineSuggestionLabel(_ hit: GeoSearchHit) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "globe")
+                .font(.system(size: 9))
+                .foregroundStyle(.tertiary)
+            Text(hit.subtitle)
+            Spacer()
+            gmtBadge(hit.timezone)
+        }
+    }
+
+    private var suggestionPanelBackground: some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(Color(nsColor: .controlBackgroundColor))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(Color.secondary.opacity(0.3))
+            )
+    }
+
+    private func suggestionRow<Label: View>(
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                label()
+            }
+            .font(.system(size: 11))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func gmtBadge(_ identifier: String) -> some View {
+        Text(ClockFormatter.gmtOffsetString(
+            TimeZone(identifier: identifier) ?? .current, at: store.now
+        ))
+        .font(.system(size: 10).monospacedDigit())
+        .foregroundStyle(.secondary)
+    }
+
+    private func interfaceLanguageCode() -> String {
+        let preferred = Locale.preferredLanguages.first ?? "en"
+        if preferred.hasPrefix("pt") { return "pt" }
+        if preferred.hasPrefix("es") { return "es" }
+        return "en"
+    }
+
+    /// Picker rows carry the live GMT offset so choosing a zone is an
+    /// informed decision (this is what disambiguates Curitiba x Currie).
+    private func pickerLabel(_ identifier: String) -> String {
+        if identifier == Self.localSentinel {
+            return "\(L10n.string("Local system")) — \(ClockFormatter.gmtOffsetString(.current, at: store.now))"
+        }
+        let zone = TimeZone(identifier: identifier) ?? .current
+        return "\(Self.zoneDisplayName(identifier)) — \(ClockFormatter.gmtOffsetString(zone, at: store.now))"
     }
 
     private var zonePickerBinding: Binding<String> {
@@ -433,10 +547,10 @@ struct SettingsView: View {
             }
         )
     }
-
-    private func selectZone(_ identifier: String) {
+    private func selectZone(_ identifier: String, preferredLabel: String? = nil) {
         newZone = identifier
-        zoneQuery = Self.zoneDisplayName(identifier)
+        selectedLabel = preferredLabel
+        zoneQuery = preferredLabel ?? Self.zoneDisplayName(identifier)
     }
 
     private func addSelected() {
@@ -444,12 +558,15 @@ struct SettingsView: View {
         if newZone == Self.localSentinel {
             store.addCity(CityClock(label: L10n.string("Local"), source: .local))
         } else {
-            let label = Self.zoneDisplayName(newZone)
-                .split(separator: "/").last.map(String.init) ?? newZone
+            let label = selectedLabel
+                ?? Self.zoneDisplayName(newZone)
+                    .split(separator: "/").last.map(String.init)
+                ?? newZone
             store.addCity(CityClock(label: label, source: .zone(newZone)))
         }
         newZone = ""
         zoneQuery = ""
+        selectedLabel = nil
     }
 
     private var primaryBinding: Binding<UUID?> {
@@ -481,6 +598,16 @@ struct SettingsView: View {
 }
 
 // MARK: - Field styling
+
+extension GeoSearchHit {
+    /// "Beijing, Beijing, China" style subtitle for online rows.
+    var subtitle: String {
+        var parts = [name]
+        if let admin1, !admin1.isEmpty, admin1 != name { parts.append(admin1) }
+        if let country, !country.isEmpty { parts.append(country) }
+        return parts.joined(separator: ", ")
+    }
+}
 
 extension View {
     func roundedField() -> some View { modifier(RoundedField()) }
