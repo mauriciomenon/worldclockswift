@@ -16,13 +16,19 @@ struct CityClockRow: View {
             copyFeedback.perform(
                 store.settings.clickCopyFormat,
                 date: store.now,
-                timeZone: city.timeZone
+                timeZone: city.timeZone,
+                dstExtraSeconds: city.extraSeconds
             )
         } label: {
             rowLayout
         }
         .buttonStyle(.plain)
-        .copyActions(date: store.now, timeZone: city.timeZone, feedback: copyFeedback)
+        .copyActions(
+            dateProvider: { [weak store] in store?.now ?? Date() },
+            timeZone: city.timeZone,
+            dstExtraSeconds: city.extraSeconds,
+            feedback: copyFeedback
+        )
         .onHover { hovered = $0 }
     }
 
@@ -137,12 +143,14 @@ struct CityClockRow: View {
         )
     }
 
-    /// Compared against the primary city's calendar day.
+    /// Compared against the primary city's effective calendar day (its own
+    /// manual DST included).
     private var relativeDayKey: String {
         let offset = ClockFormatter.dayOffset(
             from: store.now, in: city.timeZone,
             to: store.now, in: store.primaryTimeZone,
-            fromExtraSeconds: city.extraSeconds
+            fromExtraSeconds: city.extraSeconds,
+            toExtraSeconds: store.primaryCity?.extraSeconds ?? 0
         )
         switch offset {
         case 0: return "Today"

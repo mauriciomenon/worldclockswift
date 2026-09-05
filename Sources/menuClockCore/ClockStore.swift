@@ -18,11 +18,15 @@ public final class ClockStore: NSObject {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let state = SettingsPersistence.load(from: defaults)
-        self.cities = state.cities
+        // A per-section salvage decode can produce an empty list or a
+        // primary that no longer exists; normalize both here.
+        let cities = state.cities.isEmpty ? DefaultCities.make() : state.cities
+        self.cities = cities
         self.settings = state.settings
-        self.primaryCityID = state.primaryCityID
-            ?? state.cities.first { $0.source == .zone(DefaultCities.primaryZoneIdentifier) }?.id
-            ?? state.cities.first?.id
+        self.primaryCityID = state.primaryCityID.flatMap { id in
+            cities.first { $0.id == id }?.id
+        } ?? cities.first { $0.source == .zone(DefaultCities.primaryZoneIdentifier) }?.id
+        ?? cities.first?.id
         self.now = Date()
         super.init()
     }

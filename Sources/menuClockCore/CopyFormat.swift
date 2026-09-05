@@ -14,12 +14,19 @@ public enum CopyFormat: String, Codable, Hashable, CaseIterable, Sendable {
         }
     }
 
-    public func text(for date: Date, timeZone: TimeZone) -> String {
+    public func text(for date: Date, timeZone: TimeZone, dstExtraSeconds: Int = 0) -> String {
         switch self {
+        // Absolute instants: manual DST does not rewrite history.
         case .epoch: return ClockFormatter.epochString(date)
         case .iso: return ClockFormatter.iso8601String(date, timeZone: timeZone)
+        // Wall-clock format: matches what the row displays.
         case .short: return ClockFormatter.timeString(
-            date, timeZone: timeZone, hourCycle: .h24, showSeconds: false)
+            date,
+            timeZone: timeZone,
+            hourCycle: .h24,
+            showSeconds: false,
+            dstExtraSeconds: dstExtraSeconds
+        )
         }
     }
 }

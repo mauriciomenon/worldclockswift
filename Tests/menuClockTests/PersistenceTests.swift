@@ -2,6 +2,25 @@ import Foundation
 import Testing
 @testable import menuClockCore
 
+private func date(
+    _ year: Int, _ month: Int, _ day: Int,
+    _ hour: Int = 0, _ minute: Int = 0, _ second: Int = 0,
+    in zoneIdentifier: String
+) -> Date {
+    var components = DateComponents()
+    components.year = year
+    components.month = month
+    components.day = day
+    components.hour = hour
+    components.minute = minute
+    components.second = second
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: zoneIdentifier)!
+    return calendar.date(from: components)!
+}
+
+private let utc = "UTC"
+
 struct PersistenceTests {
     private func freshDefaults() -> UserDefaults {
         UserDefaults(suiteName: "test.menuClock.\(UUID().uuidString)")!
@@ -55,6 +74,31 @@ struct PersistenceTests {
         """
         let state = try JSONDecoder().decode(PersistedState.self, from: Data(json.utf8))
         #expect(state.cities[0].timeZone == .current)
+    }
+
+    @Test func unknownEnumValueDegradesOneFieldOnly() throws {
+        let json = """
+        {"cities":[{"id":"22222222-2222-2222-2222-222222222222","label":"Only","source":{"zone":"Europe/Berlin"}}],
+         "primaryCityID":"22222222-2222-2222-2222-222222222222",
+         "settings":{"density":"vip","hourCycle":"h12","statusFontSize":18}}
+        """
+        let state = try JSONDecoder().decode(PersistedState.self, from: Data(json.utf8))
+        #expect(state.settings.density == .classic, "settings got: \(state.settings)")
+        #expect(state.settings.hourCycle == .h12)
+        #expect(state.settings.statusFontSize == 18)     // valid field survives
+        #expect(state.cities[0].label == "Only")         // cities untouched
+        #expect(state.primaryCityID?.uuidString == "22222222-2222-2222-2222-222222222222")
+    }
+
+    @Test func sortedByOffsetHonorsManualDST() {
+        let zero = CityClock(label: "Aaa", source: .zone("Europe/London"))
+        var shifted = CityClock(label: "Zzz", source: .zone("Europe/London"))
+        shifted.manualDST = true
+        let west = CityClock(label: "Mmm", source: .zone("America/Denver"))
+        let instant = date(2026, 9, 4, 12, 0, in: utc) // London +0, Denver -6
+
+        let sorted = DefaultCities.sortedByOffset([zero, shifted, west], at: instant)
+        #expect(sorted.map(\.label) == ["Zzz", "Aaa", "Mmm"])
     }
 }
 
@@ -124,5 +168,27 @@ struct ClockStoreTests {
         #expect(state.cities.count == 1)
         #expect(state.cities[0].label == "X")
         #expect(state.settings == .standard)
+    }
+
+    @Test func emptyCitiesBlobIsNormalizedToDefaults() {
+        let defaults = UserDefaults(suiteName: "test.menuClock.\(UUID().uuidString)")!
+        defaults.set(Data(#"{"cities":[]}"#.utf8), forKey: SettingsPersistence.defaultsKey)
+
+        let store = ClockStore(defaults: defaults)
+        #expect(store.cities.count == 8) // raw decode keeps [], store normalizes
+        #expect(store.primaryCity != nil)
+    }
+
+    @Test func danglingPrimaryCityIDSanitizedOnLoad() {
+        let defaults = UserDefaults(suiteName: "test.menuClock.\(UUID().uuidString)")!
+        let json = """
+        {"cities":[{"id":"22222222-2222-2222-2222-222222222222","label":"Only","source":{"zone":"Europe/Berlin"}}],
+         "primaryCityID":"99999999-9999-9999-9999-999999999999"}
+        """
+        defaults.set(Data(json.utf8), forKey: SettingsPersistence.defaultsKey)
+
+        let store = ClockStore(defaults: defaults)
+        #expect(store.primaryCity?.label == "Only")
+        #expect(store.primaryCityID == store.cities[0].id)
     }
 }

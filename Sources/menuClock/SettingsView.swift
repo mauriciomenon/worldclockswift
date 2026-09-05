@@ -455,9 +455,11 @@ struct SettingsView: View {
             guard !Task.isCancelled else { return }
             let hits = try await OnlineZoneSearchService.shared.search(query, language: interfaceLanguageCode())
             guard !Task.isCancelled else { return }
-            let offline = Set(ZoneSearch.search(query, limit: 50).map(\.identifier))
+            // Suppress only against the offline hits actually displayed,
+            // never against ranks the user cannot see.
+            let displayed = Set(offlineSuggestions.map(\.identifier))
             onlineHits = hits.filter { hit in
-                !offline.contains(hit.timezone) && !isOwned(identifier: hit.timezone, label: hit.name)
+                !displayed.contains(hit.timezone) && !isOwned(identifier: hit.timezone, label: hit.name)
             }
         } catch is CancellationError {
             // Query changed; the newer task owns the results now.

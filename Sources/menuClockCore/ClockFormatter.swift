@@ -102,16 +102,19 @@ public enum ClockFormatter {
 
     /// Whole-day offset of `date` (in `zone`) relative to `reference`
     /// (in `referenceZone`). 0 = same calendar day, -1 = yesterday,
-    /// 1 = tomorrow from the reference's point of view.
+    /// 1 = tomorrow from the reference's point of view. Both sides honor
+    /// their manual DST shifts so the label always agrees with the dates
+    /// actually displayed.
     public static func dayOffset(
         from date: Date,
         in zone: TimeZone,
         to reference: Date,
         in referenceZone: TimeZone,
-        fromExtraSeconds: Int = 0
+        fromExtraSeconds: Int = 0,
+        toExtraSeconds: Int = 0
     ) -> Int {
         dayNumber(date.addingTimeInterval(TimeInterval(fromExtraSeconds)), in: zone)
-            - dayNumber(reference, in: referenceZone)
+            - dayNumber(reference.addingTimeInterval(TimeInterval(toExtraSeconds)), in: referenceZone)
     }
 
     /// Local calendar-day number: wall-clock seconds since the epoch

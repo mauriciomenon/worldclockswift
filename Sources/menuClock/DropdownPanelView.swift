@@ -61,7 +61,10 @@ struct DropdownPanelView: View {
     private var header: some View {
         Button {
             headerCopyFeedback.perform(
-                .iso, date: store.now, timeZone: store.primaryTimeZone
+                .iso,
+                date: store.now,
+                timeZone: store.primaryTimeZone,
+                dstExtraSeconds: store.primaryCity?.extraSeconds ?? 0
             )
         } label: {
             HStack {
@@ -97,8 +100,9 @@ struct DropdownPanelView: View {
         }
         .buttonStyle(.plain)
         .copyActions(
-            date: store.now,
+            dateProvider: { [weak store] in store?.now ?? Date() },
             timeZone: store.primaryTimeZone,
+            dstExtraSeconds: store.primaryCity?.extraSeconds ?? 0,
             feedback: headerCopyFeedback
         )
     }

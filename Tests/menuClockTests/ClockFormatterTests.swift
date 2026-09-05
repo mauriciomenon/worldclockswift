@@ -90,6 +90,31 @@ struct TimeFormattingTests {
         )
         #expect(offset == 1)
     }
+
+    @Test func primaryManualDSTKeepsPrimaryRowToday() {
+        // Same instant, same zone, primary has manual DST on: the primary
+        // row's label must agree with itself (Today, not Tomorrow).
+        let offset = ClockFormatter.dayOffset(
+            from: fixture, in: TimeZone(identifier: sp)!,
+            to: fixture, in: TimeZone(identifier: sp)!,
+            fromExtraSeconds: 3600,
+            toExtraSeconds: 3600
+        )
+        #expect(offset == 0)
+    }
+
+    @Test func primaryManualDSTDifferencesAreTruthful() {
+        // SP primary with manual DST (displaying Sep 4 00:30), Buenos Aires
+        // row without (displaying Sep 3 23:30) -> Yesterday.
+        let instant = date(2026, 9, 4, 2, 30, in: utc)
+        let offset = ClockFormatter.dayOffset(
+            from: instant, in: TimeZone(identifier: "America/Argentina/Buenos_Aires")!,
+            to: instant, in: TimeZone(identifier: sp)!,
+            fromExtraSeconds: 0,
+            toExtraSeconds: 3600
+        )
+        #expect(offset == -1)
+    }
 }
 
 // MARK: - Date components and orders

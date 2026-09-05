@@ -290,25 +290,27 @@ extension DisplaySettings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
-        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
+        // try? gives per-field isolation: one unknown enum rawValue in a
+        // foreign/future blob degrades that field alone, not the section.
+        schemaVersion = (try? container.decodeIfPresent(Int.self, forKey: .schemaVersion))
             ?? Self.currentSchemaVersion
-        density = try container.decodeIfPresent(Density.self, forKey: .density) ?? .classic
-        flags = try container.decodeIfPresent(ElementFlags.self, forKey: .flags) ?? .classic
-        hourCycle = try container.decodeIfPresent(HourCycle.self, forKey: .hourCycle) ?? .h24
-        dateComponent = try container.decodeIfPresent(DateComponent.self, forKey: .dateComponent)
+        density = (try? container.decodeIfPresent(Density.self, forKey: .density)) ?? .classic
+        flags = (try? container.decodeIfPresent(ElementFlags.self, forKey: .flags)) ?? .classic
+        hourCycle = (try? container.decodeIfPresent(HourCycle.self, forKey: .hourCycle)) ?? .h24
+        dateComponent = (try? container.decodeIfPresent(DateComponent.self, forKey: .dateComponent))
             ?? .yearMonthDay
-        dateOrder = try container.decodeIfPresent(DateOrder.self, forKey: .dateOrder) ?? .iso
-        statusFontSize = try container.decodeIfPresent(Int.self, forKey: .statusFontSize) ?? 13
-        rowFontSize = try container.decodeIfPresent(Int.self, forKey: .rowFontSize) ?? 17
-        statusBackground = try container.decodeIfPresent(
-            StatusBackground.self, forKey: .statusBackground) ?? .transparent
-        gradientFromHex = try container.decodeIfPresent(String.self, forKey: .gradientFromHex)
+        dateOrder = (try? container.decodeIfPresent(DateOrder.self, forKey: .dateOrder)) ?? .iso
+        statusFontSize = (try? container.decodeIfPresent(Int.self, forKey: .statusFontSize)) ?? 13
+        rowFontSize = (try? container.decodeIfPresent(Int.self, forKey: .rowFontSize)) ?? 17
+        statusBackground = (try? container.decodeIfPresent(
+            StatusBackground.self, forKey: .statusBackground)) ?? .transparent
+        gradientFromHex = (try? container.decodeIfPresent(String.self, forKey: .gradientFromHex))
             ?? "#3B82F6"
-        gradientToHex = try container.decodeIfPresent(String.self, forKey: .gradientToHex)
+        gradientToHex = (try? container.decodeIfPresent(String.self, forKey: .gradientToHex))
             ?? "#6366F1"
-        clickCopyFormat = try container.decodeIfPresent(CopyFormat.self, forKey: .clickCopyFormat)
+        clickCopyFormat = (try? container.decodeIfPresent(CopyFormat.self, forKey: .clickCopyFormat))
             ?? .iso
-        gmtPosition = try container.decodeIfPresent(GmtPosition.self, forKey: .gmtPosition)
+        gmtPosition = (try? container.decodeIfPresent(GmtPosition.self, forKey: .gmtPosition))
             ?? .underName
     }
 }
@@ -333,11 +335,12 @@ public enum DefaultCities {
         ]
     }
 
-    /// Stable sort by live GMT offset at `date`, descending (biggest offset first).
+    /// Stable sort by live effective GMT offset at `date` (zone offset plus
+    /// manual DST, the same number the GMT label renders), descending.
     public static func sortedByOffset(_ cities: [CityClock], at date: Date = Date()) -> [CityClock] {
         cities.sorted { a, b in
-            let offsetA = a.timeZone.secondsFromGMT(for: date)
-            let offsetB = b.timeZone.secondsFromGMT(for: date)
+            let offsetA = a.timeZone.secondsFromGMT(for: date) + a.extraSeconds
+            let offsetB = b.timeZone.secondsFromGMT(for: date) + b.extraSeconds
             if offsetA != offsetB { return offsetA > offsetB }
             return a.label < b.label
         }

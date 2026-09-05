@@ -9,8 +9,15 @@ final class CopyFeedback {
     var visible = false
     private var resetTask: Task<Void, Never>?
 
-    func perform(_ format: CopyFormat, date: Date, timeZone: TimeZone) {
-        guard ClipboardService.copy(format.text(for: date, timeZone: timeZone)) else {
+    func perform(
+        _ format: CopyFormat,
+        date: Date,
+        timeZone: TimeZone,
+        dstExtraSeconds: Int = 0
+    ) {
+        guard ClipboardService.copy(
+            format.text(for: date, timeZone: timeZone, dstExtraSeconds: dstExtraSeconds)
+        ) else {
             return
         }
         resetTask?.cancel()
@@ -24,9 +31,12 @@ final class CopyFeedback {
 }
 
 /// Reusable context menu + transient feedback block for copyable views.
+/// `dateProvider` is read at action time so an open context menu copies the
+/// current instant, not the one from when the row rendered.
 struct CopyActions: ViewModifier {
-    let date: Date
+    let dateProvider: () -> Date
     let timeZone: TimeZone
+    let dstExtraSeconds: Int
     let feedback: CopyFeedback
 
     func body(content: Content) -> some View {
@@ -34,7 +44,12 @@ struct CopyActions: ViewModifier {
             .contextMenu {
                 ForEach(CopyFormat.allCases, id: \.rawValue) { format in
                     Button(L10n.string(format.titleKey)) {
-                        feedback.perform(format, date: date, timeZone: timeZone)
+                        feedback.perform(
+                            format,
+                            date: dateProvider(),
+                            timeZone: timeZone,
+                            dstExtraSeconds: dstExtraSeconds
+                        )
                     }
                 }
             }
@@ -54,7 +69,17 @@ struct CopyActions: ViewModifier {
 }
 
 extension View {
-    func copyActions(date: Date, timeZone: TimeZone, feedback: CopyFeedback) -> some View {
-        modifier(CopyActions(date: date, timeZone: timeZone, feedback: feedback))
+    func copyActions(
+        dateProvider: @escaping () -> Date,
+        timeZone: TimeZone,
+        dstExtraSeconds: Int = 0,
+        feedback: CopyFeedback
+    ) -> some View {
+        modifier(CopyActions(
+            dateProvider: dateProvider,
+            timeZone: timeZone,
+            dstExtraSeconds: dstExtraSeconds,
+            feedback: feedback
+        ))
     }
 }

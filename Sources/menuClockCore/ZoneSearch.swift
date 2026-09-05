@@ -140,7 +140,8 @@ public enum ZoneSearch {
         // Americas
         "America/New_York": ["nova york", "new york", "washington", "boston", "filadelfia", "philadelphia"],
         "America/Chicago": ["chicago", "dallas", "houston", "austin"],
-        "America/Denver": ["denver", "phoenix", "albuquerque"],
+        "America/Denver": ["denver", "albuquerque"],
+        "America/Phoenix": ["phoenix"],
         "America/Los_Angeles": ["los angeles", "los angeles", "las vegas", "seattle", "san francisco", "sao francisco", "portland"],
         "America/Anchorage": ["anchorage", "alasca", "alaska"],
         "Pacific/Honolulu": ["honolulu", "hawaii", "havai"],

@@ -57,6 +57,14 @@ struct ZoneSearchTests {
     @Test func limitRespected() {
         #expect(ZoneSearch.search("a", limit: 3).count <= 3)
     }
+
+    @Test func phoenixResolvesToItsOwnZone() {
+        // Phoenix has no DST; aliasing it to Denver was 1h off for half
+        // the year.
+        let hits = ZoneSearch.search("phoenix")
+        #expect(hits.first?.identifier == "America/Phoenix")
+        #expect(hits.first?.score == 0)
+    }
 }
 
 struct GeoSearchParsingTests {
@@ -85,5 +93,23 @@ struct GeoSearchParsingTests {
     @Test func parseEmptyResults() throws {
         let hits = try OnlineZoneSearchService.parse(Data(#"{"generationtime_ms":0.5}"#.utf8))
         #expect(hits.isEmpty)
+    }
+
+    @Test func shortCopyHonorsManualDST() {
+        // 2026-09-04 14:32:05 UTC == 11:32 in Sao Paulo; +1h manual DST reads 12:32.
+        let fixture = Date(timeIntervalSince1970: 1_788_532_325)
+        let zone = TimeZone(identifier: "America/Sao_Paulo")!
+        // The wall-clock format must match what the row displays.
+        #expect(CopyFormat.short.text(
+            for: fixture,
+            timeZone: zone,
+            dstExtraSeconds: 3600
+        ) == "12:32")
+        // Absolute instants never shift.
+        #expect(CopyFormat.epoch.text(
+            for: fixture,
+            timeZone: zone,
+            dstExtraSeconds: 3600
+        ) == "1788532325")
     }
 }
