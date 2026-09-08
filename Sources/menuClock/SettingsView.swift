@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 import SwiftUI
 import menuClockCore
 
@@ -449,18 +450,27 @@ struct SettingsView: View {
         }
 
         do {
-            // Debounce; stale results stay visible until the fresh ones
-            // replace them, so nothing flickers while typing.
-            try await Task.sleep(for: .milliseconds(300))
+            // Debounce kept short so the list feels attached to typing;
+            // stale results stay visible until the fresh ones replace them.
+            try await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
             let hits = try await OnlineZoneSearchService.shared.search(query, language: interfaceLanguageCode())
             guard !Task.isCancelled else { return }
             // Suppress only against the offline hits actually displayed,
             // never against ranks the user cannot see.
             let displayed = Set(offlineSuggestions.map(\.identifier))
-            onlineHits = hits.filter { hit in
-                !displayed.contains(hit.timezone) && !isOwned(identifier: hit.timezone, label: hit.name)
-            }
+            onlineHits = hits
+                .filter { hit in
+                    !displayed.contains(hit.timezone) && !isOwned(identifier: hit.timezone, label: hit.name)
+                }
+                .sorted { a, b in
+                    // Predictable order: exact name match first, then by
+                    // population (bigger cities before villages).
+                    let exactA = a.name.lowercased() == query.lowercased()
+                    let exactB = b.name.lowercased() == query.lowercased()
+                    if exactA != exactB { return exactA }
+                    return (b.population ?? 0) < (a.population ?? 0)
+                }
         } catch is CancellationError {
             // Query changed; the newer task owns the results now.
         } catch {
@@ -477,7 +487,10 @@ struct SettingsView: View {
 
     private func offlineSuggestionLabel(_ hit: ZoneSearchHit) -> some View {
         HStack(spacing: 4) {
+            Text(hit.matchedName)
+                .font(.system(size: 12, weight: .medium))
             Text(Self.zoneDisplayName(hit.identifier))
+                .foregroundStyle(.tertiary)
             Spacer()
             gmtBadge(hit.identifier)
         }

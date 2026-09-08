@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 import Foundation
 
 /// Pure date/time formatting. Every function takes explicit TimeZone (and

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 import Foundation
 
 /// One ranked offline match for a zone query.

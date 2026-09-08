@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 import Foundation
 import os
 
@@ -7,6 +8,7 @@ public struct GeoSearchHit: Codable, Hashable, Sendable {
     public let timezone: String
     public let country: String?
     public let admin1: String?
+    public let population: Int?
 }
 
 /// Online city search enrichment (Open-Meteo geocoding: free, keyless, and
@@ -61,16 +63,23 @@ public struct OnlineZoneSearchService: Sendable {
     }
 
     static func canonicalHit(
-        name: String, timezone: String, country: String?, admin1: String?
+        name: String, timezone: String, country: String?, admin1: String?,
+        population: Int? = nil
     ) -> GeoSearchHit? {
         if TimeZone(identifier: timezone) != nil {
-            return GeoSearchHit(name: name, timezone: timezone, country: country, admin1: admin1)
+            return GeoSearchHit(
+                name: name, timezone: timezone, country: country,
+                admin1: admin1, population: population
+            )
         }
         guard let fallback = prunedZoneFallbacks[timezone],
               TimeZone(identifier: fallback) != nil else {
             return nil
         }
-        return GeoSearchHit(name: name, timezone: fallback, country: country, admin1: admin1)
+        return GeoSearchHit(
+            name: name, timezone: fallback, country: country,
+            admin1: admin1, population: population
+        )
     }
 
     /// Famous zones Apple's tzdata no longer ships; their clocks are
@@ -89,8 +98,12 @@ private struct GeoHitDTO: Codable {
     let timezone: String
     let country: String?
     let admin1: String?
+    let population: Int?
 
     var asHit: GeoSearchHit {
-        GeoSearchHit(name: name, timezone: timezone, country: country, admin1: admin1)
+        GeoSearchHit(
+            name: name, timezone: timezone, country: country,
+            admin1: admin1, population: population
+        )
     }
 }
