@@ -130,3 +130,28 @@ struct GeoSearchParsingTests {
         ) == "1788532325")
     }
 }
+
+struct CopyAndPrunedZoneTests {
+    @Test func isoCopyHonorsManualDST() {
+        // Base 11:32:05-03:00; manual +1h displays 12:32 and the pasted ISO
+        // must match the displayed wall time and effective offset.
+        let fixture = Date(timeIntervalSince1970: 1_788_532_325)
+        let zone = TimeZone(identifier: "America/Sao_Paulo")!
+        #expect(ClockFormatter.iso8601String(
+            fixture, timeZone: zone, dstExtraSeconds: 3600
+        ) == "2026-09-04T12:32:05-02:00")
+    }
+
+    @Test func corruptCityElementIsSkippedNotFatal() throws {
+        // One bad row (manualDST as string) must not discard the good ones.
+        let json = """
+        {"cities":[
+            {"id":"11111111-1111-1111-1111-111111111111","label":"Good","source":{"zone":"Europe/Berlin"}},
+            {"id":"22222222-2222-2222-2222-222222222222","label":"Bad","source":{"zone":"Europe/Berlin"},"manualDST":"yes"}
+        ]}
+        """
+        let state = try JSONDecoder().decode(PersistedState.self, from: Data(json.utf8))
+        #expect(state.cities.count == 1)
+        #expect(state.cities[0].label == "Good")
+    }
+}

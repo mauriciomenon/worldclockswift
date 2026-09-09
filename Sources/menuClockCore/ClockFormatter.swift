@@ -134,9 +134,18 @@ public enum ClockFormatter {
         String(Int(date.timeIntervalSince1970))
     }
 
-    /// ISO 8601 with numeric offset, e.g. "2026-09-04T11:32:05-03:00".
-    public static func iso8601String(_ date: Date, timeZone: TimeZone) -> String {
-        string(date, timeZone: timeZone, format: "yyyy-MM-dd'T'HH:mm:ssXXX")
+    /// ISO 8601 with the effective numeric offset (zone + manual DST), so
+    /// the pasted wall time matches what the row displays.
+    public static func iso8601String(
+        _ date: Date,
+        timeZone: TimeZone,
+        dstExtraSeconds: Int = 0
+    ) -> String {
+        string(
+            date,
+            timeZone: effectiveZone(timeZone, at: date, extraSeconds: dstExtraSeconds),
+            format: "yyyy-MM-dd'T'HH:mm:ssXXX"
+        )
     }
 
     // MARK: - Status label

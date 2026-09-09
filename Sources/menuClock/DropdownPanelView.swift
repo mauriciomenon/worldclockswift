@@ -62,7 +62,7 @@ struct DropdownPanelView: View {
     private var header: some View {
         Button {
             headerCopyFeedback.perform(
-                .iso,
+                store.settings.clickCopyFormat,
                 date: store.now,
                 timeZone: store.primaryTimeZone,
                 dstExtraSeconds: store.primaryCity?.extraSeconds ?? 0
@@ -77,13 +77,15 @@ struct DropdownPanelView: View {
                             LocalBadge()
                         }
                     }
-                    Text(ClockFormatter.gmtOffsetString(
-                        store.primaryTimeZone,
-                        at: store.now,
-                        extraSeconds: store.primaryCity?.extraSeconds ?? 0
-                    ))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                    if store.settings.flags.showGMTOffset {
+                        Text(ClockFormatter.gmtOffsetString(
+                            store.primaryTimeZone,
+                            at: store.now,
+                            extraSeconds: store.primaryCity?.extraSeconds ?? 0
+                        ))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 Text(ClockFormatter.timeString(

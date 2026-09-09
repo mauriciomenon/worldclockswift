@@ -49,9 +49,14 @@ struct AnalogClockView: View {
             }
 
             var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = timeZone
-            let shifted = date.addingTimeInterval(TimeInterval(dstExtraSeconds))
-            let components = calendar.dateComponents([.hour, .minute, .second], from: shifted)
+            // Fixed-offset semantics, shared with the digital rendering: the
+            // manual DST shift joins the zone offset instead of moving the
+            // instant, so hands and digits can never disagree.
+            let effective = TimeZone(
+                secondsFromGMT: timeZone.secondsFromGMT(for: date) + dstExtraSeconds
+            ) ?? timeZone
+            calendar.timeZone = effective
+            let components = calendar.dateComponents([.hour, .minute, .second], from: date)
             let hour = Double(components.hour ?? 0)
             let minute = Double(components.minute ?? 0)
             let second = Double(components.second ?? 0)

@@ -14,6 +14,7 @@ public final class ClockStore: NSObject {
     public private(set) var now: Date
 
     private var timer: Timer?
+    private var timeZoneObserver: NSObjectProtocol?
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -75,11 +76,30 @@ public final class ClockStore: NSObject {
         newTimer.tolerance = 0.1
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer
+
+        // Foundation caches the system zone at first access; without this,
+        // "Local" rows keep the old wall time after the Mac changes zone.
+        if timeZoneObserver == nil {
+            timeZoneObserver = NotificationCenter.default.addObserver(
+                forName: NSNotification.Name.NSSystemTimeZoneDidChange,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    NSTimeZone.resetSystemTimeZone()
+                    self?.now = Date()
+                }
+            }
+        }
     }
 
     public func stopClock() {
         timer?.invalidate()
         timer = nil
+        if let observer = timeZoneObserver {
+            NotificationCenter.default.removeObserver(observer)
+            timeZoneObserver = nil
+        }
     }
 
     @objc private func tickFired() {

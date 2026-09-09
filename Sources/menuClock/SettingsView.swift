@@ -12,6 +12,9 @@ struct SettingsView: View {
     @State private var selectedLabel: String?
     @State private var showRestoreConfirmation = false
     @State private var onlineHits: [GeoSearchHit] = []
+    /// Query that produced `onlineHits`; the panel hides them when the
+    /// field has moved on (e.g. after a network-timeout catch).
+    @State private var lastOnlineQuery = ""
 
     private static let localSentinel = "__local__"
     /// Picker-only row: shows "Select" as an instruction, never a choice.
@@ -43,7 +46,20 @@ struct SettingsView: View {
                                         .foregroundStyle(.tertiary)
                                         .allowsHitTesting(false)
                                 }
-                                TextField(text: $zoneQuery) {
+                                TextField(text: Binding(
+                                    get: { zoneQuery },
+                                    set: { newValue in
+                                        zoneQuery = newValue
+                                        // A hand-edited query invalidates the
+                                        // staged selection: Add must never add
+                                        // a city that is not what is on screen.
+                                        if newValue != (selectedLabel ?? "")
+                                            && newValue != Self.zoneDisplayName(newZone) {
+                                            newZone = ""
+                                            selectedLabel = nil
+                                        }
+                                    }
+                                )) {
                                     EmptyView()
                                 }
                                 .textFieldStyle(.plain)
@@ -70,7 +86,9 @@ struct SettingsView: View {
                                 .disabled(newZone.isEmpty)
                         }
 
-                        if !offlineSuggestions.isEmpty || !onlineHits.isEmpty {
+                        let onlineVisible = !onlineHits.isEmpty
+                            && zoneQuery.trimmingCharacters(in: .whitespaces) == lastOnlineQuery
+                        if !offlineSuggestions.isEmpty || onlineVisible {
                             VStack(alignment: .leading, spacing: 2) {
                                 ForEach(offlineSuggestions, id: \.identifier) { hit in
                                     suggestionRow(action: {
@@ -79,7 +97,7 @@ struct SettingsView: View {
                                         offlineSuggestionLabel(hit)
                                     })
                                 }
-                                ForEach(onlineHits, id: \.self) { hit in
+                                ForEach(onlineVisible ? onlineHits : [], id: \.self) { hit in
                                     suggestionRow(action: {
                                         addOnlineHit(hit)
                                     }, label: {
@@ -459,6 +477,7 @@ struct SettingsView: View {
             // Suppress only against the offline hits actually displayed,
             // never against ranks the user cannot see.
             let displayed = Set(offlineSuggestions.map(\.identifier))
+            lastOnlineQuery = query
             onlineHits = hits
                 .filter { hit in
                     !displayed.contains(hit.timezone) && !isOwned(identifier: hit.timezone, label: hit.name)
