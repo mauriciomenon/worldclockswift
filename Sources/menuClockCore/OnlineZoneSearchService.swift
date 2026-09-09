@@ -58,7 +58,10 @@ public struct OnlineZoneSearchService: Sendable {
     static func parse(_ data: Data) throws -> [GeoSearchHit] {
         let decoded = try JSONDecoder().decode(GeoResponse.self, from: data)
         return (decoded.results ?? []).compactMap { dto in
-            canonicalHit(name: dto.name, timezone: dto.timezone, country: dto.country, admin1: dto.admin1)
+            canonicalHit(
+                name: dto.name, timezone: dto.timezone, country: dto.country,
+                admin1: dto.admin1, population: dto.population
+            )
         }
     }
 

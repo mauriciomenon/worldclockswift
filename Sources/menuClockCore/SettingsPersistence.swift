@@ -35,16 +35,14 @@ public struct PersistedState: Codable, Hashable, Sendable {
         // absent key, so each missing/corrupt section falls back alone.
         // Cities decode element-wise: one corrupt row must not discard the
         // whole list.
+        var decoded: [CityClock] = []
         if var list = try? container.nestedUnkeyedContainer(forKey: .cities) {
-            // Bounded by the element count: a failing element decode may not
-            // advance the container, and each throw is expensive under the
-            // test runner's backtrace hook.
-            let total = max(list.count ?? 0, 0)
-            var decoded: [CityClock] = []
-            decoded.reserveCapacity(total)
-            for _ in 0..<total {
-                if list.isAtEnd { break }
-                if let city = try? list.decode(CityClock.self) {
+            // superDecoder() consumes the element even when the typed decode
+            // below fails, so one corrupt row never blocks the following
+            // ones (a plain decode leaves the index frozen after a throw).
+            while !list.isAtEnd {
+                guard let element = try? list.superDecoder() else { break }
+                if let city = try? CityClock(from: element) {
                     decoded.append(city)
                 }
             }

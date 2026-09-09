@@ -44,8 +44,10 @@ struct StatusLabelView: View {
         if case .gradientCustom = store.settings.statusBackground {
             let midpoint = (Color(hex: store.settings.gradientFromHex).luminance
                 + Color(hex: store.settings.gradientToHex).luminance) / 2
+            // Explicit black: .primary follows the system appearance and
+            // would turn white-on-white in dark mode.
             if midpoint > 0.55 {
-                return .primary
+                return .black
             }
         }
         return .white
