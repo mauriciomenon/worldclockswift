@@ -80,6 +80,23 @@ Debug hooks: `MENUCLOCK_DEBUG_OPEN=1` opens the panel right after launch,
 DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test
 ```
 
+## Credentials (standard, system Keychain)
+
+No tokens are stored in the repo. GitLab API credentials live in the macOS
+Keychain via the native git credential interface, so any tool or agent can
+discover them without custom scripts:
+
+```bash
+printf "protocol=https\nhost=gitlab.com\nusername=mauricio.menon\n" \
+  | git credential fill          # returns username + password (GitLab PAT)
+```
+
+- Git operations use SSH keys (git@github.com / git@gitlab.com).
+- For GitLab API calls, use the password from `git credential fill` as the
+  `PRIVATE-TOKEN` header.
+- To rotate: gitlab.com > user settings > Personal access tokens (token
+  `menuClock-local`, expires 2026-10-10).
+
 ## License
 
 GPL-2.0 — see [LICENSE](LICENSE).
